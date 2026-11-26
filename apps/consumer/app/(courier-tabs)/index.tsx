@@ -202,8 +202,11 @@ export default function CourierHomeScreen() {
     if (profile.isOnline) {
       ;(async () => {
         try {
+          // Android: o serviço com notificação fixa ("Você está online") mantém a
+          // localização chegando sem a permissão "o tempo todo" — que a Play Store
+          // só aprova com formulário e vídeo. O iPhone ainda pede o "Sempre".
           const fg = await Location.getForegroundPermissionsAsync()
-          if (fg.granted) await Location.requestBackgroundPermissionsAsync().catch(() => null)
+          if (fg.granted && Platform.OS === 'ios') await Location.requestBackgroundPermissionsAsync().catch(() => null)
           await startCourierLocationUpdates()
         } catch {
           // Sem permissão "sempre" → segue só com o foreground watch (degrada suave).

@@ -54,7 +54,8 @@ export default function PrivacidadePage() {
         <li>Cidade e estado, foto de perfil e o tipo de conta (cliente, lojista ou entregador).</li>
         <li>Código de indicação usado ou gerado por você.</li>
         <li>
-          Se entrar pelo Google: nome, e-mail e foto que o Google nos envia após você autorizar.
+          Se entrar pelo Google ou pela Apple: nome, e-mail e foto que eles nos enviam após você
+          autorizar.
         </li>
       </ul>
 
@@ -71,6 +72,11 @@ export default function PrivacidadePage() {
         <li>Mensagens trocadas no chat do pedido.</li>
         <li>Avaliações e fotos que você publica.</li>
         <li>Saldo e movimentação de pontos de fidelidade.</li>
+        <li>CPF, quando você paga com PIX ou cartão (o emissor da cobrança exige).</li>
+        <li>
+          Localização aproximada do aparelho com o app aberto, para mostrar as lojas que entregam
+          onde você está e confirmar, na hora da compra, que você está na região da loja.
+        </li>
         <li>Token de notificação do aparelho, se você autorizar notificações.</li>
       </ul>
 
@@ -79,7 +85,8 @@ export default function PrivacidadePage() {
         <li>CNPJ, razão social ou nome fantasia, telefone e descrição da loja.</li>
         <li>Endereço da loja e suas coordenadas.</li>
         <li>Documento da empresa enviado para aprovação (Cartão CNPJ ou CCMEI).</li>
-        <li>Dados de recebimento: identificação da conta Mercado Pago conectada e chave PIX.</li>
+        <li>Dados de recebimento: conta de recebimento (Asaas ou Mercado Pago) e chave PIX.</li>
+        <li>Fotos dos produtos e da loja que você envia.</li>
         <li>Catálogo, pedidos recebidos, faturamento e avaliações da loja.</li>
       </ul>
 
@@ -89,23 +96,26 @@ export default function PrivacidadePage() {
         <li>Fotos de documentos enviadas para conferência: CNH, identidade e documento do veículo.</li>
         <li>
           <strong>Localização em tempo real enquanto estiver online</strong>, para roteamento das
-          entregas e acompanhamento pelo cliente. Ao ficar offline, paramos de registrar a posição.
+          entregas e acompanhamento pelo cliente — inclusive com o app minimizado, sempre com a
+          notificação "Você está online" visível. Ao ficar offline, paramos de registrar a posição.
         </li>
         <li>Histórico de entregas, avaliações recebidas e repasses.</li>
       </ul>
 
       <Callout>
         <p>
-          <strong>Sobre localização.</strong> Para o cliente e para a loja, a leitura é{' '}
-          <strong>pontual e só com o app aberto</strong>: acontece quando você preenche um endereço
-          ou pede para ver as lojas próximas. É opcional — se negar, basta digitar o endereço
-          manualmente.
+          <strong>Sobre localização.</strong> Para o cliente e para a loja, a leitura acontece{' '}
+          <strong>só com o app aberto</strong>: ao abrir o app (para mostrar as lojas que entregam
+          onde você está), ao preencher um endereço e ao finalizar uma compra. Na compra ela é
+          necessária: as lojas só vendem para quem está na região onde entregam, o que protege as
+          lojas de pedidos feitos de outra cidade. Não guardamos o histórico das suas posições.
         </p>
         <p>
-          <strong>Rastreamento contínuo, inclusive em segundo plano, existe apenas no perfil do
-          entregador</strong>, e somente enquanto ele está online prestando o serviço. É o que permite
-          rotear a corrida e deixar o cliente acompanhar o pedido no mapa. Ficando offline, o
-          compartilhamento para. <strong>Nenhum comprador é rastreado em segundo plano.</strong>
+          <strong>Rastreamento contínuo existe apenas no perfil do entregador</strong>, e somente
+          enquanto ele está online prestando o serviço — continua com o app minimizado, sempre com
+          uma notificação fixa avisando. É o que permite rotear a corrida e deixar o cliente
+          acompanhar o pedido no mapa. Ficando offline, o compartilhamento para.{' '}
+          <strong>Nenhum comprador é rastreado em segundo plano.</strong>
         </p>
       </Callout>
 
@@ -119,6 +129,7 @@ export default function PrivacidadePage() {
           ['Avisar sobre o andamento do pedido (app, push, e-mail)', 'Execução de contrato'],
           ['Aprovar lojas e entregadores (conferência de documentos)', 'Execução de contrato e obrigação legal'],
           ['Prevenir fraude — múltiplas contas, abuso de cupom e de indicação', 'Legítimo interesse'],
+          ['Confirmar que a compra é feita na região da loja (localização do aparelho)', 'Legítimo interesse e execução de contrato'],
           ['Guardar registros de pedidos e pagamentos por prazo legal', 'Obrigação legal'],
           ['Resolver reclamações e disputas', 'Execução de contrato e exercício de direitos'],
           ['Promoções e novidades por push', 'Consentimento — revogável a qualquer momento'],
@@ -189,14 +200,34 @@ export default function PrivacidadePage() {
         head={['Serviço', 'Para quê', 'O que recebe']}
         rows={[
           [
+            'Asaas',
+            'Processar pagamento (PIX e cartão), estorno e repasse',
+            'Nome, CPF, e-mail e dados da cobrança e do meio de pagamento',
+          ],
+          [
             'Mercado Pago',
-            'Processar pagamento, estorno e repasse',
+            'Processar pagamento com cartão, estorno e repasse',
             'Dados da cobrança e do meio de pagamento',
           ],
           [
-            'Google',
+            'Google e Apple',
             'Login social, quando você escolhe essa opção',
-            'Confirma sua identidade e nos devolve nome, e-mail e foto',
+            'Confirmam sua identidade e nos devolvem nome, e-mail e foto',
+          ],
+          [
+            'Expo e Google Firebase',
+            'Entregar as notificações no celular',
+            'O token de notificação do aparelho e o texto do aviso',
+          ],
+          [
+            'Resend',
+            'Enviar e-mails (código de recuperação de senha e avisos)',
+            'Seu e-mail e o conteúdo da mensagem',
+          ],
+          [
+            'Bria',
+            'Deixar o fundo das fotos de produto branco',
+            'Somente a foto do produto enviada pela loja',
           ],
           [
             'OpenStreetMap / Nominatim',

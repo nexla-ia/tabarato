@@ -34,7 +34,10 @@
       }
     },
     "production": {
-      "autoIncrement": true,
+      "credentialsSource": "local",
+      "android": {
+        "buildType": "app-bundle"
+      },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://api-production-b730d.up.railway.app/api",
         "EXPO_PUBLIC_MP_PUBLIC_KEY": "APP_USR-eef006ec-5cb1-4640-9822-285141534fce",
