@@ -40,7 +40,7 @@ Pacote: `com.tabarato.consumer` · versão 1.2.34 (código 55) · arquivo `.aab`
 **Imagens** (nesta pasta):
 - Ícone 512×512: `icone-512.png`
 - Imagem de destaque 1024×500: `destaque-1024x500.png`
-- Capturas de tela do celular: **mínimo 2, ideal 4 a 8** (vertical, ex.: 1080×1920). Sugestão: home com ofertas · página da loja · produto · checkout com PIX · acompanhamento no mapa · painel do lojista.
+- Capturas de tela do celular (1080×2160, nesta ordem): `capturas/01-inicio.png` · `02-loja.png` · `03-pagamento.png` · `04-lojista.png` · `05-produtos.png` · `06-entregador.png` — tiradas com as contas demo; fotos dos produtos e capa da loja são de domínio público / CC0 (Wikimedia Commons).
 
 ## 2. Conteúdo do app (Política › Conteúdo do app)
 
@@ -103,7 +103,5 @@ A Google re-assina o app com a chave dela (Assinatura de apps do Google Play). D
 
 ## 4. Pendências antes de enviar
 1. Razão social, CNPJ e e-mail de contato na política de privacidade e nos termos.
-2. Colocar fotos nos produtos da loja demo (entrar como `demo.lojista`, editar cada produto e adicionar a foto — o fundo branco sai sozinho).
-3. Vídeo do serviço em primeiro plano (entregador online — dá para gravar com a conta `demo.entregador`).
-4. Capturas de tela (dá para tirar com a conta `demo.cliente`).
+2. Vídeo do serviço em primeiro plano (entregador online — dá para gravar com a conta `demo.entregador`).
 6. Conta pessoal nova na Play Console: teste fechado com **12 testadores por 14 dias** antes de liberar a produção. Conta de organização (CNPJ + D-U-N-S): não precisa.

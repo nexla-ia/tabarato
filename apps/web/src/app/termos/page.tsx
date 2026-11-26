@@ -31,7 +31,7 @@ export default async function TermosPage() {
     >
       <p>
         Estes Termos regem o uso do <strong>Tá Barato</strong>, plataforma operada por {razao},
-        inscrita no CNPJ {cnpj}, com sede em {EMPRESA.endereco}. Ao criar uma conta, fazer um
+        inscrita no CNPJ {cnpj}, com sede em {EMPRESA.sede}. Ao criar uma conta, fazer um
         pedido, cadastrar uma loja ou realizar entregas, você concorda com o que está escrito aqui.
       </p>
       <p>

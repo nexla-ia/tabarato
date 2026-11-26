@@ -33,7 +33,7 @@ export default function PrivacidadePage() {
         Proteção de Dados (Lei 13.709/2018).
       </p>
       <p>
-        <strong>Controlador dos dados:</strong> {razao}, CNPJ {cnpj}, {EMPRESA.endereco}.
+        <strong>Controlador dos dados:</strong> {razao}, CNPJ {cnpj}, {EMPRESA.sede}.
         <br />
         <strong>Canal de privacidade:</strong> {emailPriv}.
       </p>

@@ -7,9 +7,8 @@ import { BASE } from './api'
  * fielmente o que o app faz hoje, mas NÃO foram revisados por advogado. Passe por
  * revisão jurídica antes de tratar como instrumento contratual válido.
  *
- * TODO(empresa): preencher os campos marcados como PENDENTE com os dados reais de
- * quem opera o Tá Barato. Enquanto estiverem pendentes, as páginas renderizam um
- * aviso no lugar do dado.
+ * Dados da empresa preenchidos em 26/11/2026 a partir do cartão CNPJ. Campo que
+ * ficar vazio aparece nas páginas como "[… a preencher]" (ver pendente()).
  *
  * PENDENTE DE ADVOGADO, hoje sem resposta no texto:
  *   1. Chargeback e retenção de saldo (Callout marcado em /termos/lojista).
@@ -28,10 +27,15 @@ import { BASE } from './api'
 
 export const EMPRESA = {
   nomeFantasia: 'Tá Barato',
-  razaoSocial: '' as string,   // PENDENTE — ex: 'Tá Barato Tecnologia LTDA'
-  cnpj: '' as string,          // PENDENTE — CNPJ da operadora
+  // Cartão CNPJ de 09/11/2026 (sociedade limitada, ME).
+  razaoSocial: 'TA BARATO LTDA' as string,
+  cnpj: '70.040.816/0001-24' as string,
+  /** Cidade de operação — usada no texto ("marketplace local de entrega em …"). */
   endereco: 'Vilhena — RO',
-  emailContato: '' as string,  // PENDENTE — ex: 'contato@tabarato.com.br'
+  /** Endereço da sede, como está no CNPJ. */
+  sede: 'Rua dos Papagaios, 1771, Sala 01, Praças de Vilhena, Vilhena — RO, CEP 76988-082',
+  // A caixa precisa existir (ex.: encaminhamento de e-mail da Cloudflare).
+  emailContato: 'contato@tabaratoapp.com.br' as string,
   // Informado pela cliente como 'privacidade@tabarato.com.br' — dominio errado,
   // esse nao e dela. Corrigido para o dominio real. A CAIXA PRECISA EXISTIR:
   // canal de encarregado que nao recebe e-mail e descumprimento do art. 41 da LGPD.
