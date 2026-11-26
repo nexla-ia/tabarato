@@ -18,7 +18,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   async validate(payload: { sub: string; email: string; role: string; iat?: number }) {
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
-      select: { isActive: true, passwordChangedAt: true },
+      select: { isActive: true, passwordChangedAt: true, isDemo: true },
     })
     if (!user || !user.isActive) throw new UnauthorizedException('Conta indisponível.')
 
@@ -30,6 +30,6 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         throw new UnauthorizedException('Sua senha mudou. Entre novamente.')
       }
     }
-    return { sub: payload.sub, email: payload.email, role: payload.role }
+    return { sub: payload.sub, email: payload.email, role: payload.role, isDemo: user.isDemo }
   }
 }

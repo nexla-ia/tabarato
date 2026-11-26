@@ -22,7 +22,7 @@ export class ProductsService {
   private async lojasNaArea(coords?: { lat: number; lng: number }) {
     if (!coords) return undefined
     const lojas = await this.prisma.store.findMany({
-      where: { status: 'APPROVED' },
+      where: { status: 'APPROVED', isDemo: false },
       select: { id: true, lat: true, lng: true, deliveryRadiusKm: true },
     })
     return lojas
@@ -111,8 +111,9 @@ export class ProductsService {
    *  30 dias se o volume de pedidos nao sustentar 7. */
   static readonly DESTAQUES_DIAS = 7
 
-  async findPopular(limit = 12, dias?: number, coords?: { lat: number; lng: number }) {
-    const area = await this.lojasNaArea(coords)
+  async findPopular(limit = 12, dias?: number, coords?: { lat: number; lng: number }, demo = false) {
+    // Conta de demonstração: sem trava de região e vendo a loja de demonstração.
+    const area = await this.lojasNaArea(demo ? undefined : coords)
     if (area && !area.length) return []
     // Aggregate order items to find most-ordered products
     const topItems = await this.prisma.orderItem.groupBy({
@@ -141,7 +142,7 @@ export class ProductsService {
         id: { in: productIds },
         isActive: true,
         blockedByAdmin: false,
-        store: { status: 'APPROVED' },
+        store: { status: 'APPROVED', ...(demo ? {} : { isDemo: false }) },
         ...this.filtroArea(area),
       },
       include: {
@@ -169,8 +170,8 @@ export class ProductsService {
    * O maior desconto vem primeiro. A comparação fica no banco (campo x campo),
    * porque filtrar em memória exigiria carregar o catálogo inteiro.
    */
-  async findOffers(limit = 12, coords?: { lat: number; lng: number }) {
-    const area = await this.lojasNaArea(coords)
+  async findOffers(limit = 12, coords?: { lat: number; lng: number }, demo = false) {
+    const area = await this.lojasNaArea(demo ? undefined : coords)
     if (area && !area.length) return []
     // Com área, o ranking já sai só das lojas que entregam ali (o limite por
     // produto é conferido no findMany abaixo, por isso pede alguns a mais).
@@ -187,6 +188,7 @@ export class ProductsService {
         AND p.is_active = true
         AND p.blocked_by_admin = false
         AND s.status = 'APPROVED'
+        ${demo ? Prisma.empty : Prisma.sql`AND s.is_demo = false`}
         ${naArea}
       ORDER BY (p.compare_price - p.base_price) / p.compare_price DESC
       LIMIT ${area ? limit * 2 : limit}
@@ -223,9 +225,11 @@ export class ProductsService {
     minPrice?: number; maxPrice?: number; minRating?: number; sort?: 'rating' | 'price_asc' | 'price_desc'
     /** Onde o cliente está: só lista produto de loja que entrega ali. */
     coords?: { lat: number; lng: number }
+    /** Conta de demonstração: sem trava de região e vendo a loja de demonstração. */
+    demo?: boolean
   }) {
     const { categoryId, productCategoryId, excludeId, search, minPrice, maxPrice, minRating, sort } = opts
-    const area = await this.lojasNaArea(opts.coords)
+    const area = await this.lojasNaArea(opts.demo ? undefined : opts.coords)
     if (area && !area.length) return []
     const limit = Math.min(Math.max(opts.limit ?? 40, 1), 100)
 
@@ -253,6 +257,7 @@ export class ProductsService {
         ...(productCategoryId ? { categoryId: productCategoryId } : {}),
         store: {
           status: 'APPROVED',
+          ...(opts.demo ? {} : { isDemo: false }),
           ...(categoryId ? { categories: { some: { id: categoryId } } } : {}),
           ...(minRating != null ? { rating: { gte: minRating } } : {}),
         },

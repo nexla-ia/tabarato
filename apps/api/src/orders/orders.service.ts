@@ -167,6 +167,9 @@ export function conferirAreaDaCompra(
   isPickup: boolean,
   device?: { lat: number; lng: number },
 ) {
+  if ((store as { isDemo?: boolean }).isDemo) {
+    throw new BadRequestException('Esta é uma loja de demonstração e não recebe pedidos.')
+  }
   const limite = (store.deliveryRadiusKm ?? 0) + FOLGA_AREA_KM
   if (!isPickup) {
     const km = haversineKm(store.lat, store.lng, address.lat, address.lng)

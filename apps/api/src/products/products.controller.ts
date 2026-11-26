@@ -4,6 +4,7 @@ import { RolesGuard } from '../common/guards/roles.guard'
 import { Roles } from '../common/decorators/roles.decorator'
 import { CurrentUser } from '../common/decorators/current-user.decorator'
 import { coordsDaQuery } from '../common/geo'
+import { OptionalJwtAuthGuard } from '../common/guards/optional-jwt-auth.guard'
 import { ProductsService } from './products.service'
 import { CreateProductDto } from './dto/create-product.dto'
 import { CreateVariationDto } from './dto/create-variation.dto'
@@ -19,30 +20,35 @@ function clampLimit(limit?: string, padrao = 12, teto = 50) {
 export class ProductsController {
   constructor(private readonly productsService: ProductsService) {}
 
+  @UseGuards(OptionalJwtAuthGuard)
   @Get('popular')
-  getPopular(@Query('limit') limit?: string, @Query('userLat') lat?: string, @Query('userLng') lng?: string) {
+  getPopular(@CurrentUser() user: any, @Query('limit') limit?: string, @Query('userLat') lat?: string, @Query('userLng') lng?: string) {
     // Clamp: limit vira `take` no Prisma; sem teto/validação seria DoS (e NaN → 500).
     const n = parseInt(limit ?? '', 10)
     const safeLimit = Math.min(Math.max(1, Number.isFinite(n) ? n : 12), 50)
-    return this.productsService.findPopular(safeLimit, undefined, coordsDaQuery(lat, lng))
+    return this.productsService.findPopular(safeLimit, undefined, coordsDaQuery(lat, lng), !!user?.isDemo)
   }
 
   /** Ofertas Imperdiveis da home: quem tem preco "de" maior que o atual. */
+  @UseGuards(OptionalJwtAuthGuard)
   @Get('offers')
-  getOffers(@Query('limit') limit?: string, @Query('userLat') lat?: string, @Query('userLng') lng?: string) {
-    return this.productsService.findOffers(clampLimit(limit), coordsDaQuery(lat, lng))
+  getOffers(@CurrentUser() user: any, @Query('limit') limit?: string, @Query('userLat') lat?: string, @Query('userLng') lng?: string) {
+    return this.productsService.findOffers(clampLimit(limit), coordsDaQuery(lat, lng), !!user?.isDemo)
   }
 
   /** Destaques da Semana: mais vendidos na janela de ProductsService.DESTAQUES_DIAS.
    *  Devolve lista vazia quando nao houve venda — a home esconde a secao. */
+  @UseGuards(OptionalJwtAuthGuard)
   @Get('highlights')
-  getHighlights(@Query('limit') limit?: string, @Query('userLat') lat?: string, @Query('userLng') lng?: string) {
-    return this.productsService.findPopular(clampLimit(limit), ProductsService.DESTAQUES_DIAS, coordsDaQuery(lat, lng))
+  getHighlights(@CurrentUser() user: any, @Query('limit') limit?: string, @Query('userLat') lat?: string, @Query('userLng') lng?: string) {
+    return this.productsService.findPopular(clampLimit(limit), ProductsService.DESTAQUES_DIAS, coordsDaQuery(lat, lng), !!user?.isDemo)
   }
 
   // Listagem geral de produtos (home focada em itens). Filtra por categoria da loja e busca.
+  @UseGuards(OptionalJwtAuthGuard)
   @Get()
   findAll(
+    @CurrentUser() user: any,
     @Query('categoryId') categoryId?: string,
     // Categoria do PRÓPRIO produto (ex.: "Luvas") — diferente de categoryId,
     // que é a categoria da LOJA (ex.: "Informática"). Usado pra sugestão de
@@ -75,6 +81,7 @@ export class ProductsController {
       minRating: Number.isFinite(rating) ? rating : undefined,
       sort: validSort,
       coords: coordsDaQuery(userLat, userLng),
+      demo: !!user?.isDemo,
     })
   }
 

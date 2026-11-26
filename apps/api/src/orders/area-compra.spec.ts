@@ -45,6 +45,11 @@ describe('conferirAreaDaCompra', () => {
     expect(() => conferirAreaDaCompra(loja, BAIRRO_VILHENA, false, undefined)).not.toThrow()
   })
 
+  it('loja de demonstração não recebe pedido de ninguém', () => {
+    expect(() => conferirAreaDaCompra({ ...loja, isDemo: true } as any, BAIRRO_VILHENA, false, VILHENA))
+      .toThrow(/loja de demonstração/)
+  })
+
   it('sem localização do celular: recusa quando EXIGIR_LOCAL_NA_COMPRA=true', () => {
     process.env.EXIGIR_LOCAL_NA_COMPRA = 'true'
     expect(() => conferirAreaDaCompra(loja, BAIRRO_VILHENA, false, undefined))

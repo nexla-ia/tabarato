@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Patch, Post, Query, Res, UseGuards, BadRequestException } from '@nestjs/common'
 import { Response } from 'express'
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard'
+import { OptionalJwtAuthGuard } from '../common/guards/optional-jwt-auth.guard'
 import { RolesGuard } from '../common/guards/roles.guard'
 import { Roles } from '../common/decorators/roles.decorator'
 import { CurrentUser } from '../common/decorators/current-user.decorator'
@@ -14,8 +15,11 @@ import { AcceptTermsDto } from './dto/accept-terms.dto'
 export class StoresController {
   constructor(private readonly storesService: StoresService) {}
 
+  // Login opcional: a conta de demonstração vê a loja de demonstração.
+  @UseGuards(OptionalJwtAuthGuard)
   @Get()
   findAll(
+    @CurrentUser() user: any,
     @Query('categoryId') categoryId?: string,
     @Query('search') search?: string,
     @Query('userLat') userLat?: string,
@@ -23,7 +27,7 @@ export class StoresController {
   ) {
     const lat = userLat ? parseFloat(userLat) : undefined
     const lng = userLng ? parseFloat(userLng) : undefined
-    return this.storesService.findAll(categoryId, search, lat, lng)
+    return this.storesService.findAll(categoryId, search, lat, lng, !!user?.isDemo)
   }
 
   @Get('categories')

@@ -147,10 +147,14 @@ export class StoresService {
     return { acceptedAt: new Date().toISOString(), version }
   }
 
-  async findAll(categoryId?: string, search?: string, userLat?: number, userLng?: number) {
+  /** `demo`: conta de demonstração — vê também a loja de demonstração e não tem
+   *  trava de região (o revisor da loja de apps não está em Vilhena). */
+  async findAll(categoryId?: string, search?: string, userLat?: number, userLng?: number, demo = false) {
+    if (demo) { userLat = undefined; userLng = undefined }
     const stores = await this.prisma.store.findMany({
       where: {
         status: 'APPROVED',
+        ...(demo ? {} : { isDemo: false }),
         ...(categoryId && { categories: { some: { id: categoryId } } }),
         ...(search && {
           OR: [
@@ -177,6 +181,7 @@ export class StoresService {
       ? await this.prisma.store.findMany({
           where: {
             status: 'APPROVED',
+            ...(demo ? {} : { isDemo: false }),
             ...(categoryId && { categories: { some: { id: categoryId } } }),
             ...(search && {
               OR: [
