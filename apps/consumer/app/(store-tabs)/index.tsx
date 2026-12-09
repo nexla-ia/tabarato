@@ -95,6 +95,8 @@ export default function StoreDashboard() {
   // Mercado Pago: enabled = marketplace ligado; connected = loja conectou a conta.
   // Sem conexão a loja não pode abrir (não recebe pagamento).
   const [mp, setMp] = useState<{ enabled: boolean; connected: boolean }>({ enabled: false, connected: false })
+  // Conta de recebimento (Asaas): a loja só recebe pedidos com a subconta aprovada.
+  const [recebimento, setRecebimento] = useState<{ required: boolean; onboarded: boolean; approved: boolean } | null>(null)
   // Aceite dos Termos do Lojista: null = loja criada antes de registrarmos aceite;
   // versão diferente da atual = o texto mudou desde que ela aceitou.
   const [termsPending, setTermsPending] = useState(false)
@@ -157,6 +159,10 @@ export default function StoreDashboard() {
     try {
       const { data } = await api.get('/stores/mp/status')
       setMp({ enabled: !!data.enabled, connected: !!data.connected })
+    } catch {}
+    try {
+      const { data } = await api.get('/stores/my/asaas/status')
+      setRecebimento({ required: !!data.required, onboarded: !!data.onboarded, approved: !!data.approved })
     } catch {}
   }, [])
 
@@ -420,6 +426,30 @@ export default function StoreDashboard() {
           </TouchableOpacity>
         )}
       </View>
+
+      {/* Trava de recebimento: sem a conta do Asaas aprovada a loja não recebe pedidos */}
+      {recebimento?.required && !recebimento.approved && (
+        <TouchableOpacity
+          style={styles.mpLockCard}
+          activeOpacity={0.85}
+          onPress={() => router.push('/(store-tabs)/store')}
+        >
+          <View style={styles.mpLockIcon}>
+            <Ionicons name="lock-closed" size={18} color="#B45309" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.mpLockTitle}>
+              {recebimento.onboarded ? 'Envie seus documentos para começar a vender' : 'Configure seus recebimentos para começar a vender'}
+            </Text>
+            <Text style={styles.mpLockText}>
+              {recebimento.onboarded
+                ? 'Sua loja ainda não recebe pedidos. Envie o documento e a selfie em Configurações; a aprovação costuma sair em minutos.'
+                : 'Sua loja ainda não recebe pedidos. Toque aqui para configurar a conta onde cai o dinheiro das suas vendas.'}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#B45309" />
+        </TouchableOpacity>
+      )}
 
       {/* Trava de pagamento: sem Mercado Pago conectado a loja não abre/recebe */}
       {mp.enabled && !mp.connected && (

@@ -682,7 +682,7 @@ export default function StoreSettingsScreen() {
               <Text style={styles.mpDesc}>Configure para receber sua parte de cada venda direto na sua conta, automático. Depois, cadastre sua chave PIX de saque na Carteira.</Text>
               <View style={styles.mpWarnBox}>
                 <Ionicons name="alert-circle-outline" size={15} color="#B45309" />
-                <Text style={styles.mpWarnText}>Enquanto não configurar, sua loja pode não conseguir receber pedidos.</Text>
+                <Text style={styles.mpWarnText}>Sua loja só recebe pedidos depois de configurar os recebimentos e o Asaas aprovar seus documentos.</Text>
               </View>
               <Relevo style={styles.mpBtn} onPress={() => setAsaasFormOpen(true)}>
                 <Ionicons name="wallet-outline" size={18} color="#fff" /><Text style={styles.mpBtnText}>Configurar recebimentos</Text>

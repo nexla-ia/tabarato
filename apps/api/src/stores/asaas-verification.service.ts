@@ -92,7 +92,7 @@ export class AsaasVerificationService implements OnModuleInit, OnModuleDestroy {
     const aprovada = general === 'APPROVED'
     const titulo = aprovada ? 'Conta de recebimento aprovada' : 'Conta de recebimento recusada'
     const texto = aprovada
-      ? 'Pronto! Agora sua parte de cada venda cai direto na sua conta.'
+      ? 'Pronto! Sua loja já pode receber pedidos, e sua parte de cada venda cai direto na sua conta.'
       : 'O Asaas recusou algum dado ou documento. Abra Configurações da loja para ver o que corrigir.'
     const data = { screen: 'store-settings' }
     this.notifications.create(userId, 'PAYMENT', titulo, texto, data).catch(() => {})

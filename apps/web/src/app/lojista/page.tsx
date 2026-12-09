@@ -1,7 +1,7 @@
 'use client'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
-import { Power, Pause, Play, ArrowRight, Clock, Hourglass, XCircle, Ban } from 'lucide-react'
+import { Power, Pause, Play, ArrowRight, Clock, Hourglass, XCircle, Ban, Lock } from 'lucide-react'
 import { api } from '@/lib/api'
 import { Store, Order, STATUS_LABEL, STATUS_COLOR, NEXT_STATUS, NEXT_STATUS_LABEL, money, timeAgo } from '@/lib/types'
 import { Spinner } from '@/components/Spinner'
@@ -72,6 +72,11 @@ export default function LojistaDashboard() {
   })
 
   const store = storeQ.data
+  const recebimentoQ = useQuery<{ required: boolean; onboarded: boolean; approved?: boolean }>({
+    queryKey: ['asaas-status'],
+    queryFn: async () => (await api.get('/stores/my/asaas/status')).data,
+    staleTime: 60_000,
+  })
   const orders = ordersQ.data ?? []
 
   const today = startOfToday()
@@ -82,6 +87,19 @@ export default function LojistaDashboard() {
 
   return (
     <div>
+      {/* Conta de recebimento (Asaas): a loja só recebe pedidos com a subconta aprovada. */}
+      {store?.status === 'APPROVED' && recebimentoQ.data?.required && !recebimentoQ.data.approved && (
+        <Link href="/lojista/config" className={`${styles.statusBanner} ${styles.statusBannerPENDING}`}>
+          <Lock size={18} />
+          <div>
+            <strong>{recebimentoQ.data.onboarded ? 'Envie seus documentos para começar a vender.' : 'Configure seus recebimentos para começar a vender.'}</strong>{' '}
+            {recebimentoQ.data.onboarded
+              ? 'Sua loja ainda não recebe pedidos. Envie o documento e a selfie em Configurações › Pagamentos; a aprovação costuma sair em minutos.'
+              : 'Sua loja ainda não recebe pedidos. Configure em Configurações › Pagamentos a conta onde cai o dinheiro das suas vendas.'}
+          </div>
+        </Link>
+      )}
+
       {store && store.status !== 'APPROVED' && (
         <div className={`${styles.statusBanner} ${styles[`statusBanner${store.status}`]}`}>
           {store.status === 'PENDING' && (

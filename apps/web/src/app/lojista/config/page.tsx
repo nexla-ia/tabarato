@@ -494,7 +494,7 @@ export default function ConfigPage() {
             <>
               {asaasMsg === 'ok' && <div className={styles.mpOkMsg}><Check size={15} /> Recebimentos configurados! Sua parte cai direto na sua conta.</div>}
               {asaasMsg === 'erro' && <div className={styles.mpErrMsg}><AlertTriangle size={15} /> {(onboardAsaas.error as any)?.response?.data?.message ?? 'Não foi possível configurar. Confira os dados.'}</div>}
-              <div className={styles.mpWarn}><AlertTriangle size={15} /> Enquanto não configurar, sua loja pode não conseguir receber pedidos.</div>
+              <div className={styles.mpWarn}><AlertTriangle size={15} /> Sua loja só recebe pedidos depois de configurar os recebimentos e o Asaas aprovar seus documentos.</div>
 
               <label className={styles.label}>CEP</label>
               <input

@@ -105,7 +105,7 @@ export function AsaasVerification() {
     return (
       <div className={`${styles.vBanner} ${styles.vBannerOk}`}>
         <ShieldCheck size={20} />
-        <span>Conta aprovada. Sua parte de cada venda cai direto na sua conta.</span>
+        <span>Conta aprovada. Sua loja recebe pedidos e sua parte de cada venda cai direto na sua conta.</span>
       </div>
     )
   }
@@ -123,8 +123,8 @@ export function AsaasVerification() {
           </strong>
           <p>
             {geral === 'AWAITING_APPROVAL'
-              ? 'Leva até 48 h. Avisamos você quando for aprovada.'
-              : 'Envie os documentos abaixo para o Asaas aprovar sua conta. Enquanto isso, suas vendas entram normalmente na Carteira.'}
+              ? 'Sua loja começa a receber pedidos assim que o Asaas aprovar (até 48 h). Avisamos você.'
+              : 'Sua loja só recebe pedidos depois que o Asaas aprovar sua conta. Envie os documentos abaixo; a selfie costuma ser aprovada em minutos.'}
           </p>
           {v.rejectReasons && <p className={styles.vMotivo}>Motivo: {v.rejectReasons}</p>}
         </div>

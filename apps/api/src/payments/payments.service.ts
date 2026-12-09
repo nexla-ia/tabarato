@@ -1,4 +1,5 @@
-import { Injectable, Logger, ForbiddenException, NotFoundException, BadRequestException } from '@nestjs/common'
+import { Injectable, Logger, ForbiddenException, NotFoundException, BadRequestException, Optional } from '@nestjs/common'
+import { CryptoService } from '../common/crypto.service'
 import { ConfigService } from '@nestjs/config'
 import * as crypto from 'crypto'
 import MercadoPagoConfig, { Payment as MPPayment, PaymentRefund } from 'mercadopago'
@@ -28,6 +29,7 @@ export class PaymentsService {
     private asaas: AsaasService,
     private orderConsumption: OrderConsumptionService,
     private settings: PlatformSettingsService,
+    @Optional() private cryptoSvc?: CryptoService,
   ) {
     const client = new MercadoPagoConfig({
       accessToken: this.config.get<string>('MERCADO_PAGO_ACCESS_TOKEN') ?? '',
@@ -176,6 +178,32 @@ export class PaymentsService {
       cardMode: this.asaas.cardInEnabled ? 'CHECKOUT' : 'TOKEN',
       // Acima deste valor de produtos, só retirada na loja (0 = sem limite).
       maxDeliveryValue: pricing?.maxDeliveryValue ?? 0,
+    }
+  }
+
+  /**
+   * A loja pode receber pedidos? Com a entrada pelo Asaas, só com a subconta APROVADA
+   * (o dinheiro de cada venda cai direto na conta da loja; a plataforma não guarda
+   * dinheiro de terceiro). Se a situação gravada não for APPROVED, confere no Asaas na
+   * hora — a loja começa a vender assim que for aprovada, sem esperar a rotina de 30 min.
+   * Atualiza `store.asaasAccountStatus` no objeto recebido (o split lê dali).
+   */
+  async storeCanReceive(store: { id: string; asaasWalletId?: string | null; asaasApiKey?: string | null; asaasAccountStatus?: string | null }): Promise<boolean> {
+    if (!store.asaasWalletId) return false
+    if (store.asaasAccountStatus === 'APPROVED') return true
+    const key = store.asaasApiKey && this.cryptoSvc ? this.cryptoSvc.decrypt(store.asaasApiKey) : null
+    if (!key) return false
+    try {
+      const status = await this.asaas.getAccountStatus(key)
+      store.asaasAccountStatus = status.general
+      await this.prisma.store.update({
+        where: { id: store.id },
+        data: { asaasAccountStatus: status.general, asaasStatusCheckedAt: new Date() },
+      }).catch(() => {})
+      return status.general === 'APPROVED'
+    } catch (err: any) {
+      this.logger.warn(`Situação da subconta da loja ${store.id.slice(0, 8)} não conferida: ${err?.message ?? err}`)
+      return false
     }
   }
 

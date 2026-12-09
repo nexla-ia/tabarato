@@ -312,8 +312,8 @@ export class OrdersService {
     if (marketplaceOn && !(store as any).mpConnected) {
       throw new BadRequestException('Esta loja está finalizando a configuração de pagamentos e ainda não pode receber pedidos.')
     }
-    // Split Asaas: a loja PRECISA ter a subconta configurada (recebimentos) pra receber.
-    if (this.payments.asaasMoneyInEnabled && !(store as any).asaasWalletId) {
+    // Asaas: a loja só recebe pedidos com a subconta APROVADA (documentos enviados).
+    if (this.payments.asaasMoneyInEnabled && !(await this.payments.storeCanReceive(store as any))) {
       throw new BadRequestException('Esta loja está finalizando a configuração de recebimentos e ainda não pode receber pedidos.')
     }
 
@@ -823,7 +823,8 @@ export class OrdersService {
     if (marketplaceOn && !(store as any).mpConnected) {
       throw new BadRequestException(`A loja "${store.name}" está finalizando a configuração de pagamentos e ainda não pode receber pedidos.`)
     }
-    if (this.payments.asaasMoneyInEnabled && !(store as any).asaasWalletId) {
+    // Asaas: só loja com a subconta APROVADA recebe pedidos (confere no Asaas na hora).
+    if (this.payments.asaasMoneyInEnabled && !(await this.payments.storeCanReceive(store as any))) {
       throw new BadRequestException(`A loja "${store.name}" está finalizando a configuração de recebimentos e ainda não pode receber pedidos.`)
     }
     if (!scheduledDate) {

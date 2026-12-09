@@ -143,7 +143,7 @@ export function AsaasVerification() {
     return (
       <View style={[st.banner, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' }]}>
         <Ionicons name="shield-checkmark" size={20} color="#047857" />
-        <Text style={[st.bannerText, { color: '#065F46' }]}>Conta aprovada. Sua parte de cada venda cai direto na sua conta.</Text>
+        <Text style={[st.bannerText, { color: '#065F46' }]}>Conta aprovada. Sua loja recebe pedidos e sua parte de cada venda cai direto na sua conta.</Text>
       </View>
     )
   }
@@ -169,8 +169,8 @@ export function AsaasVerification() {
           </Text>
           <Text style={st.bannerText}>
             {geral === 'AWAITING_APPROVAL'
-              ? 'Leva até 48 h. Avisamos você quando for aprovada.'
-              : 'Envie os documentos abaixo para o Asaas aprovar sua conta. Enquanto isso, suas vendas entram normalmente na Carteira do app.'}
+              ? 'Sua loja começa a receber pedidos assim que o Asaas aprovar (até 48 h). Avisamos você.'
+              : 'Sua loja só recebe pedidos depois que o Asaas aprovar sua conta. Envie os documentos abaixo; a selfie costuma ser aprovada em minutos.'}
           </Text>
           {!!v.rejectReasons && <Text style={st.motivo}>Motivo: {v.rejectReasons}</Text>}
         </View>
