@@ -60,17 +60,6 @@ export default function CourierProfileScreen() {
       ],
     },
     {
-      title: 'Modo de uso',
-      items: [
-        {
-          icon: 'storefront-outline',
-          label: 'Ir para modo cliente',
-          desc: 'Explorar lojas e fazer pedidos',
-          onPress: () => router.replace('/(tabs)' as any),
-        },
-      ],
-    },
-    {
       title: 'Suporte',
       items: [
         {

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
-  KeyboardAvoidingView, Platform, ScrollView, Alert, ActivityIndicator,
+  KeyboardAvoidingView, Platform, ScrollView, Alert, ActivityIndicator, Linking,
 } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Ionicons } from '@expo/vector-icons'
@@ -16,6 +16,7 @@ import { useToast } from '../../src/components/Toast'
 import { Relevo } from '../../src/components/Relevo'
 import { relevo } from '../../src/theme/relevo'
 import { STATES, regionToUf } from '../../src/utils/uf'
+import { TERMS_URL, PRIVACY_URL, USER_TERMS_VERSION } from '../../src/links'
 
 // Passo pós login social (Google): o Google não fornece cidade/estado, e precisamos
 // deles para o cabeçalho/perfil. Tenta detectar pela localização (GPS) e deixa editar.
@@ -30,6 +31,8 @@ export default function CompleteProfileScreen() {
   const [phone, setPhone] = useState(user?.phone ?? '')
   const [showStates, setShowStates] = useState(false)
   const [loading, setLoading] = useState(false)
+  // Conta criada pelo Google/Apple não passou pelo cadastro — o aceite fica aqui.
+  const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [detecting, setDetecting] = useState(false)
   const [detected, setDetected] = useState(false)
 
@@ -75,12 +78,18 @@ export default function CompleteProfileScreen() {
       toast('Precisamos da sua cidade para o seu perfil.', 'error')
       return
     }
+    if (!acceptedTerms) {
+      toast('Para continuar, aceite os Termos de Uso e a Política de Privacidade.', 'error')
+      return
+    }
     setLoading(true)
     try {
       const { data } = await api.patch('/users/me', {
         city: city.trim(),
         state,
         phone: phone.trim() || undefined,
+        acceptedTerms: true,
+        termsVersion: USER_TERMS_VERSION,
       })
       setUser({ ...(user as any), city: data.city, state: data.state, phone: data.phone })
       router.replace('/(tabs)')
@@ -207,6 +216,29 @@ export default function CompleteProfileScreen() {
           </View>
           <Text style={styles.phoneHint}>Ajuda a loja e o entregador a falarem com você.</Text>
 
+          <TouchableOpacity
+            style={styles.termsRow}
+            onPress={() => setAcceptedTerms((v) => !v)}
+            activeOpacity={0.7}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: acceptedTerms }}
+          >
+            <View style={[styles.termsBox, acceptedTerms && styles.termsBoxOn]}>
+              {acceptedTerms && <Ionicons name="checkmark" size={14} color="#fff" />}
+            </View>
+            <Text style={styles.termsText}>
+              Li e aceito os{' '}
+              <Text style={styles.termsLink} onPress={() => Linking.openURL(TERMS_URL).catch(() => {})}>
+                Termos de Uso
+              </Text>
+              {' '}e a{' '}
+              <Text style={styles.termsLink} onPress={() => Linking.openURL(PRIVACY_URL).catch(() => {})}>
+                Política de Privacidade
+              </Text>
+              .
+            </Text>
+          </TouchableOpacity>
+
           {/* CTA */}
           <Relevo style={styles.btn} onPress={handleSave} disabled={loading}>
             <View style={styles.btnInner}>
@@ -227,6 +259,14 @@ export default function CompleteProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+  termsRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 18, marginBottom: 4, paddingRight: 4 },
+  termsBox: {
+    width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: '#D9C9BF',
+    alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff', marginTop: 1,
+  },
+  termsBoxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  termsText: { flex: 1, fontSize: 13, color: '#7A5C4A', lineHeight: 19 },
+  termsLink: { color: colors.primary, fontWeight: '700' },
   container: { flex: 1, backgroundColor: '#FF7722' },
   scroll: { flexGrow: 1 },
 

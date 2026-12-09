@@ -80,6 +80,9 @@ const PUBLIC_STORE_SELECT = {
   isOpen: true,
   isPaused: true,
   maxConcurrentOrders: true,
+  // Formas de pagamento da loja: o checkout esconde o cartão / limita as parcelas.
+  acceptsCard: true,
+  maxInstallments: true,
   mpConnected: true,
   createdAt: true,
   updatedAt: true,
@@ -363,19 +366,29 @@ export class StoresService {
     const store = await this.prisma.store.findUnique({ where: { userId } })
     if (!store) throw new NotFoundException('Store not found')
 
-    // Split (subconta): o dinheiro da loja cai DIRETO na subconta Asaas dela — o saldo
-    // vem de lá, não da carteira interna da plataforma.
+    const wallet = await this.wallet.findByOwner(store.id, 'STORE')
+
+    // Split (subconta): a parte da loja cai DIRETO na subconta Asaas dela. Mas venda
+    // feita antes da subconta ser aprovada (ou com o split recusado) entra na carteira
+    // interna — o saldo mostrado é a SOMA das duas, e o saque tira de onde houver.
     if (store.asaasWalletId && store.asaasApiKey) {
-      let balance = 0
-      try { balance = await this.asaas.getBalance(this.crypto.decrypt(store.asaasApiKey)!) } catch { /* mostra 0 se cair */ }
+      let subconta = 0
+      try { subconta = await this.asaas.getBalance(this.crypto.decrypt(store.asaasApiKey)!) } catch { /* mostra 0 se cair */ }
+      const interno = Number((wallet as any).balance ?? 0)
       const withdrawals = await this.prisma.withdrawal.findMany({
         where: { ownerType: 'STORE', ownerId: store.id },
         orderBy: { createdAt: 'desc' }, take: 20,
       })
-      return { balance, transactions: [], withdrawals, pixKey: store.pixKey ?? null, pixKeyType: store.pixKeyType ?? null, source: 'ASAAS' }
+      return {
+        balance: Math.round((subconta + interno) * 100) / 100,
+        subaccountBalance: subconta,
+        platformBalance: interno,
+        transactions: hideReversedWithdrawals((wallet as any).transactions ?? []),
+        withdrawals,
+        pixKey: store.pixKey ?? null, pixKeyType: store.pixKeyType ?? null, source: 'ASAAS',
+      }
     }
 
-    const wallet = await this.wallet.findByOwner(store.id, 'STORE')
     // Inclui a chave PIX de saque pra o app mostrar/editar na Carteira.
     return { ...wallet, transactions: hideReversedWithdrawals((wallet as any).transactions ?? []), pixKey: store.pixKey ?? null, pixKeyType: store.pixKeyType ?? null }
   }
@@ -396,10 +409,18 @@ export class StoresService {
     })
     if (inFlight) throw new ConflictException('Você já tem um saque em andamento. Aguarde a confirmação.')
 
-    // Split (subconta): o dinheiro JÁ está na subconta da loja — o saque transfere de
-    // LÁ pro banco dela (com a apiKey da subconta). Sem carteira/estorno da plataforma:
-    // se falhar, o dinheiro simplesmente continua na subconta.
-    if (store.asaasWalletId && store.asaasApiKey) {
+    // Split (subconta): o saque sai da carteira interna quando ela cobre o valor (vendas
+    // de antes da aprovação); senão, da subconta — com a apiKey dela. Na subconta não há
+    // carteira/estorno da plataforma: se falhar, o dinheiro continua lá.
+    const interno = store.asaasWalletId && store.asaasApiKey
+      ? Number((await this.wallet.findByOwner(store.id, 'STORE')).balance ?? 0)
+      : 0
+    if (store.asaasWalletId && store.asaasApiKey && interno < Number(amount)) {
+      if (interno > 0) {
+        throw new BadRequestException(
+          `Seu saldo está em duas partes: R$ ${interno.toFixed(2).replace('.', ',')} de vendas antigas e o restante na sua conta de recebimento. Saque primeiro R$ ${interno.toFixed(2).replace('.', ',')}.`,
+        )
+      }
       const apiKey = this.crypto.decrypt(store.asaasApiKey)
       if (!apiKey) throw new BadRequestException('Configuração de recebimento inválida. Refaça o cadastro de recebimentos.')
       const w = await this.prisma.withdrawal.create({
@@ -462,12 +483,15 @@ export class StoresService {
   async asaasStatus(userId: string) {
     const store = await this.prisma.store.findUnique({
       where: { userId },
-      select: { asaasOnboarded: true, asaasWalletId: true },
+      select: { asaasOnboarded: true, asaasWalletId: true, asaasAccountStatus: true },
     })
     if (!store) throw new NotFoundException('Store not found')
     return {
       required: this.asaas.moneyInEnabled, // split ligado → a loja precisa de subconta
       onboarded: Boolean(store.asaasOnboarded && store.asaasWalletId),
+      // Subconta criada não é subconta aprovada: o repasse direto só vale com APPROVED.
+      accountStatus: store.asaasAccountStatus ?? null,
+      approved: store.asaasAccountStatus === 'APPROVED',
     }
   }
 

@@ -12,3 +12,9 @@ export const STORE_TERMS_URL = `${WEB_URL}/termos/lojista`
  * TERMOS_LOJISTA_VERSAO em apps/web/src/lib/legal.ts, que é quem publica o texto.
  */
 export const STORE_TERMS_VERSION = '2026-11-09'
+
+/**
+ * Versão dos Termos de Uso aceita no cadastro de cliente/entregador — tem que casar
+ * com TERMOS_VERSAO em apps/web/src/lib/legal.ts.
+ */
+export const USER_TERMS_VERSION = '2026-10-16'

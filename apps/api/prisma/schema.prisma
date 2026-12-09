@@ -111,6 +111,9 @@ model User {
   // recusou nao vira registro nenhum — conviccao religiosa e dado sensivel na
   // LGPD (art. 5, II), entao so guardamos de quem pediu, e por pedido expresso.
   bibleOfferedAt DateTime? @map("bible_offered_at")
+  // Aceite dos Termos de Uso e da Política de Privacidade no cadastro.
+  termsAcceptedAt DateTime? @map("terms_accepted_at")
+  termsVersion    String?   @map("terms_version")
   // Login com Apple: o "sub" do token é o identificador estável (o e-mail pode ser
   // o de retransmissão da Apple e mudar se a pessoa trocar a preferência).
   appleSub     String?  @unique @map("apple_sub")
@@ -206,6 +209,10 @@ model Store {
   isOpen               Boolean  @default(false) @map("is_open")
   isPaused             Boolean  @default(false) @map("is_paused")
   maxConcurrentOrders  Int?     @map("max_concurrent_orders")
+  // Formas de pagamento escolhidas pela loja: aceita cartão? até quantas parcelas?
+  // (null = o máximo da plataforma, definido pelo admin).
+  acceptsCard          Boolean  @default(true) @map("accepts_card")
+  maxInstallments      Int?     @map("max_installments")
   // Avaliação agregada (recalculada quando um review é criado) — alimenta filtro/ordenação
   rating               Decimal? @db.Decimal(3, 2)
   reviewCount          Int      @default(0) @map("review_count")
@@ -220,6 +227,10 @@ model Store {
   asaasWalletId     String?   @map("asaas_wallet_id")  // usado no split da cobrança
   asaasApiKey       String?   @map("asaas_api_key")    // criptografado (saque da subconta)
   asaasOnboarded    Boolean   @default(false) @map("asaas_onboarded")
+  // Situação geral da subconta no Asaas (PENDING | AWAITING_APPROVAL | APPROVED | REJECTED).
+  // Split só com APPROVED; antes disso a loja recebe pela Carteira.
+  asaasAccountStatus String?   @map("asaas_account_status")
+  asaasStatusCheckedAt DateTime? @map("asaas_status_checked_at")
   // Loja de demonstração: só contas demo enxergam nas listas; não recebe pedido.
   isDemo            Boolean   @default(false) @map("is_demo")
   // Aceite dos Termos do Lojista. Guarda QUANDO e QUAL versao foi aceita — sem isso

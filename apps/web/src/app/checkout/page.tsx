@@ -100,9 +100,15 @@ export default function CheckoutPage() {
   const [asaasPix, setAsaasPix] = useState(false)
   const [cardCheckout, setCardCheckout] = useState(false)
   // Juros nosso só no cartão pelo Asaas (no Mercado Pago o próprio MP cuida disso).
+  // Formas de pagamento que cada loja aceita (o lojista escolhe: só PIX, ou até Nx).
+  const [storePay, setStorePay] = useState<Record<string, { name: string; acceptsCard: boolean; maxInstallments: number | null }>>({})
+  const storeCaps = Object.values(storePay).map((p) => p.maxInstallments).filter((n): n is number => typeof n === 'number' && n >= 1)
+  const cappedTerms: CardTerms = storeCaps.length
+    ? { ...cardTerms, maxInstallments: Math.max(1, Math.min(cardTerms.maxInstallments, ...storeCaps)) }
+    : cardTerms
   const termsShown: CardTerms = cardCheckout
-    ? cardTerms
-    : { ...cardTerms, interestMonthlyPct: 0, freeInstallments: cardTerms.maxInstallments }
+    ? cappedTerms
+    : { ...cappedTerms, interestMonthlyPct: 0, freeInstallments: cappedTerms.maxInstallments }
   const [pixCpf, setPixCpf] = useState('')
   useEffect(() => {
     api.get('/payments/config')
@@ -143,6 +149,13 @@ export default function CheckoutPage() {
   const feeKey = (storeId: string, sd: boolean) => `${storeId}|${sd ? 'loja' : 'app'}`
 
   const isCard = payMethod === 'CREDIT_CARD' || payMethod === 'DEBIT_CARD'
+  // Loja que aceita só PIX trava o cartão no pedido todo (o servidor recusa igual).
+  const onlyPixStores = stores.filter((s) => storePay[s.storeId]?.acceptsCard === false)
+    .map((s) => storePay[s.storeId]?.name || s.storeName || 'Uma loja')
+  const cardBlocked = onlyPixStores.length > 0
+  useEffect(() => {
+    if (cardBlocked && isCard) setPayMethod('PIX')
+  }, [cardBlocked, isCard])
   // Teto do cliente é só uma estimativa (o back é quem valida de verdade): não
   // deixa resgatar mais pontos do que o saldo, nem mais que ~o subtotal em blocos de 100.
   // Fidelidade só pode cobrir o que resta APÓS promoção e cupom (senão a UI mostra
@@ -199,7 +212,8 @@ export default function CheckoutPage() {
     ids.forEach((id) => {
       if (storeCoords[id]) return
       api.get(`/stores/${id}`).then((r) => {
-        const { lat, lng } = r.data ?? {}
+        const { lat, lng, acceptsCard, maxInstallments, name } = r.data ?? {}
+        setStorePay((prev) => ({ ...prev, [id]: { name: name ?? '', acceptsCard: acceptsCard !== false, maxInstallments: typeof maxInstallments === 'number' ? maxInstallments : null } }))
         if (typeof lat === 'number' && typeof lng === 'number') {
           setStoreCoords((prev) => ({ ...prev, [id]: { lat, lng } }))
         }
@@ -549,12 +563,21 @@ export default function CheckoutPage() {
             <button
               className={`${styles.pmCard} ${isCard ? styles.pmCardActive : ''}`}
               onClick={() => setPayMethod(isCard ? payMethod : 'CREDIT_CARD')}
+              disabled={cardBlocked}
+              style={cardBlocked ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
             >
               <div className={styles.pmIcon} style={{ background: '#DBEAFE', color: '#2563EB' }}><CreditCard size={22} /></div>
               <div className={styles.pmLabel}>Cartão</div>
-              <div className={styles.pmDesc}>Crédito ou débito</div>
+              <div className={styles.pmDesc}>{cardBlocked ? 'Loja aceita só PIX' : 'Crédito ou débito'}</div>
             </button>
           </div>
+          {cardBlocked && (
+            <p style={{ color: '#9A8880', fontSize: 13, margin: '10px 2px 0' }}>
+              {onlyPixStores.length === 1
+                ? `${onlyPixStores[0]} recebe só por PIX.`
+                : `${onlyPixStores.join(', ')} recebem só por PIX.`}
+            </p>
+          )}
 
           {!isCard && asaasPix && (
             <div className={styles.cardForm}>

@@ -1,4 +1,4 @@
-import { IsOptional, IsString, IsUrl, MaxLength } from 'class-validator'
+import { IsBoolean, IsOptional, IsString, IsUrl, MaxLength } from 'class-validator'
 
 export class UpdateUserDto {
   @IsString()
@@ -26,4 +26,15 @@ export class UpdateUserDto {
   @IsOptional()
   @MaxLength(40)
   state?: string
+
+  // Aceite dos Termos de Uso e da Política de Privacidade (checkbox ao completar o cadastro feito com Google/Apple).
+  // Opcional na validação para não quebrar app antigo; o app novo sempre manda.
+  @IsBoolean()
+  @IsOptional()
+  acceptedTerms?: boolean
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(20)
+  termsVersion?: string
 }

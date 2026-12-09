@@ -94,6 +94,7 @@ describe('StoresService — split (subconta Asaas)', () => {
   it('saque no modo split → transfere da SUBCONTA (apiKey), sem debitar carteira', async () => {
     const { svc, prisma, wallet, asaas } = makeService({
       asaas: { enabled: true, createPixTransfer: jest.fn().mockResolvedValue({ id: 'tr1' }) },
+      wallet: { findByOwner: jest.fn().mockResolvedValue({ balance: 0, transactions: [] }) },
     })
     prisma.store.findUnique.mockResolvedValue({ id: 's1', pixKey: 'chave', asaasWalletId: 'wal1', asaasApiKey: 'enc:KEY' })
     prisma.withdrawal.findFirst.mockResolvedValue(null)
@@ -109,13 +110,58 @@ describe('StoresService — split (subconta Asaas)', () => {
   })
 
   it('findWallet no modo split → saldo vem da subconta', async () => {
-    const { svc, prisma, asaas } = makeService({ asaas: { getBalance: jest.fn().mockResolvedValue(42) } })
+    const { svc, prisma, asaas } = makeService({
+      asaas: { getBalance: jest.fn().mockResolvedValue(42) },
+      wallet: { findByOwner: jest.fn().mockResolvedValue({ balance: 0, transactions: [] }) },
+    })
     prisma.store.findUnique.mockResolvedValue({ id: 's1', pixKey: 'k', asaasWalletId: 'wal1', asaasApiKey: 'enc:KEY' })
 
     const res: any = await svc.findWallet('u1')
     expect(res.balance).toBe(42)
     expect(res.source).toBe('ASAAS')
     expect(asaas.getBalance).toHaveBeenCalled()
+  })
+
+  it('findWallet com subconta SOMA a carteira interna (vendas de antes da aprovação)', async () => {
+    const { svc, prisma } = makeService({
+      asaas: { getBalance: jest.fn().mockResolvedValue(10) },
+      wallet: { findByOwner: jest.fn().mockResolvedValue({ balance: 4.5, transactions: [] }) },
+    })
+    prisma.store.findUnique.mockResolvedValue({ id: 's1', pixKey: 'k', asaasWalletId: 'wal1', asaasApiKey: 'enc:KEY' })
+
+    const res: any = await svc.findWallet('u1')
+    expect(res.balance).toBe(14.5)
+    expect(res.platformBalance).toBe(4.5)
+    expect(res.subaccountBalance).toBe(10)
+  })
+
+  it('saque com subconta mas saldo na carteira interna → sai da carteira (conta da plataforma)', async () => {
+    const { svc, prisma, wallet, asaas } = makeService({
+      asaas: { enabled: true, createPixTransfer: jest.fn().mockResolvedValue({ id: 'tr1' }) },
+      wallet: { debit: jest.fn(), credit: jest.fn(), findByOwner: jest.fn().mockResolvedValue({ balance: 50, transactions: [] }) },
+    })
+    prisma.store.findUnique.mockResolvedValue({ id: 's1', pixKey: 'chave', asaasWalletId: 'wal1', asaasApiKey: 'enc:KEY' })
+    prisma.withdrawal.findFirst.mockResolvedValue(null)
+    prisma.withdrawal.create.mockResolvedValue({ id: 'w1' })
+    prisma.withdrawal.update.mockResolvedValue({})
+
+    await svc.requestWithdrawal('u1', 30)
+
+    expect(wallet.debit).toHaveBeenCalledWith('s1', 'STORE', 30, expect.any(String), 'saque-w1')
+    expect(asaas.createPixTransfer).toHaveBeenCalledWith(expect.not.objectContaining({ apiKey: expect.anything() }))
+  })
+
+  it('saque maior que a carteira interna (e ela não está zerada) → pede pra sacar ela primeiro', async () => {
+    const { svc, prisma, wallet, asaas } = makeService({
+      asaas: { enabled: true, createPixTransfer: jest.fn() },
+      wallet: { debit: jest.fn(), findByOwner: jest.fn().mockResolvedValue({ balance: 4.5, transactions: [] }) },
+    })
+    prisma.store.findUnique.mockResolvedValue({ id: 's1', pixKey: 'chave', asaasWalletId: 'wal1', asaasApiKey: 'enc:KEY' })
+    prisma.withdrawal.findFirst.mockResolvedValue(null)
+
+    await expect(svc.requestWithdrawal('u1', 30)).rejects.toThrow(/Saque primeiro R\$ 4,50/)
+    expect(wallet.debit).not.toHaveBeenCalled()
+    expect(asaas.createPixTransfer).not.toHaveBeenCalled()
   })
 
   it('onboarding cria a subconta e guarda a apiKey CRIPTOGRAFADA', async () => {

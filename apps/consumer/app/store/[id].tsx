@@ -19,6 +19,7 @@ import { AppAlert } from '../../src/components/AppAlert'
 import { Relevo } from '../../src/components/Relevo'
 import { GaleriaFotos, VisualizadorFotos, fotosDoProduto } from '../../src/components/FotosProduto'
 import { useAuthStore } from '../../src/stores/auth.store'
+import { brl } from '../../src/utils/money'
 
 const PRIMARY = '#FF5500'
 const PRIMARY_LIGHT = '#FFF0EB'
@@ -158,10 +159,10 @@ function ProductDetailModal({
     : Number(product.basePrice ?? 0)
   const activePrice = selectedVariation ? Number(selectedVariation.price) : basePrice
   const priceLabel = selectedVariation
-    ? `R$ ${activePrice.toFixed(2)}`
+    ? `${brl(activePrice)}`
     : hasVariations
-    ? `A partir de R$ ${activePrice.toFixed(2)}`
-    : `R$ ${activePrice.toFixed(2)}`
+    ? `A partir de ${brl(activePrice)}`
+    : `${brl(activePrice)}`
 
   // estoque null = ilimitado; <= 0 = esgotado
   const stockOut = (s?: number | null) => s != null && s <= 0
@@ -284,7 +285,7 @@ function ProductDetailModal({
                           </Text>
                         )}
                         <Text style={[det.varChipPrice, isSelected && { color: PRIMARY, fontWeight: '800' }]}>
-                          R$ {Number(v.price).toFixed(2)}
+                          {brl(Number(v.price))}
                         </Text>
                       </TouchableOpacity>
                     )
@@ -325,7 +326,7 @@ function ProductDetailModal({
               style={det.notesInput}
               value={notes}
               onChangeText={setNotes}
-              placeholder="Ex: sem cebola, ponto médio, extra queijo..."
+              placeholder="Ex: cor, tamanho, marca preferida..."
               placeholderTextColor="#C0B0A8"
               multiline
               numberOfLines={2}
@@ -355,7 +356,7 @@ function ProductDetailModal({
                   : variationOutOfStock
                   ? 'Variação esgotada'
                   : canAdd
-                  ? `Adicionar · R$ ${(activePrice * quantity).toFixed(2)}`
+                  ? `Adicionar · ${brl((activePrice * quantity))}`
                   : 'Selecione uma opção'}
               </Text>
             </View>

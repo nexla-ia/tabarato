@@ -15,6 +15,8 @@ import { relevo, LABIO_NEUTRO } from '../../src/theme/relevo'
 import { Relevo } from '../../src/components/Relevo'
 import { useToast } from '../../src/components/Toast'
 import { MarcaT } from '../../src/components/MarcaT'
+import { PaymentOptions } from '../../src/components/PaymentOptions'
+import { AsaasVerification } from '../../src/components/AsaasVerification'
 
 type IoniconName = React.ComponentProps<typeof Ionicons>['name']
 
@@ -96,6 +98,8 @@ export default function StoreSettingsScreen() {
   const [prepTime, setPrepTime] = useState('30')
   const [ownDeliveryFee, setOwnDeliveryFee] = useState('0')
   const [maxConcurrent, setMaxConcurrent] = useState('')
+  const [acceptsCard, setAcceptsCard] = useState(true)
+  const [maxInstallments, setMaxInstallments] = useState<number | null>(null)
   const [exceptions, setExceptions] = useState<{ date: string; closed: boolean }[]>([])
   const [addingException, setAddingException] = useState(false)
   const [exceptionDate, setExceptionDate] = useState('')
@@ -210,6 +214,8 @@ export default function StoreSettingsScreen() {
       setPrepTime(String(data.prepTimeMin ?? 30))
       setOwnDeliveryFee(Number(data.ownDeliveryFee ?? 0).toFixed(2).replace('.', ','))
       setMaxConcurrent(data.maxConcurrentOrders != null ? String(data.maxConcurrentOrders) : '')
+      setAcceptsCard(data.acceptsCard !== false)
+      setMaxInstallments(typeof data.maxInstallments === 'number' ? data.maxInstallments : null)
       if (Array.isArray(data.categories)) setSelectedCategoryIds(data.categories.map((c: Category) => c.id))
       if (Array.isArray(data.scheduleExceptions)) setExceptions(data.scheduleExceptions)
       if (Array.isArray(data.openingHours) && data.openingHours.length === 7) {
@@ -438,6 +444,8 @@ export default function StoreSettingsScreen() {
         photos: safePhotos,
         maxConcurrentOrders: maxConcurrent ? parseInt(maxConcurrent, 10) : null,
         categoryIds: selectedCategoryIds,
+        acceptsCard,
+        maxInstallments,
       })
       await fetchStore() // re-sincroniza com o servidor (confirma que salvou)
       showToast()
@@ -667,12 +675,8 @@ export default function StoreSettingsScreen() {
         <View style={styles.card}>
           <SectionHeader icon="card-outline" title="Recebimentos (PIX + cartão)" />
           {asaas.onboarded ? (
-            <View style={styles.mpConnectedRow}>
-              <View style={styles.mpBadge}>
-                <Ionicons name="checkmark-circle" size={16} color="#059669" />
-                <Text style={styles.mpBadgeText}>Recebimentos configurados</Text>
-              </View>
-            </View>
+            // Subconta criada ≠ aprovada: mostra a verificação (documentos do Asaas).
+            <AsaasVerification />
           ) : !asaasFormOpen ? (
             <>
               <Text style={styles.mpDesc}>Configure para receber sua parte de cada venda direto na sua conta, automático. Depois, cadastre sua chave PIX de saque na Carteira.</Text>
@@ -821,6 +825,17 @@ export default function StoreSettingsScreen() {
             )}
           </View>
         ))}
+      </View>
+
+      {/* Formas de pagamento */}
+      <View style={styles.card}>
+        <SectionHeader icon="card-outline" title="Formas de pagamento" />
+        <PaymentOptions
+          acceptsCard={acceptsCard}
+          onAcceptsCard={setAcceptsCard}
+          maxInstallments={maxInstallments}
+          onMaxInstallments={setMaxInstallments}
+        />
       </View>
 
       {/* Operações */}

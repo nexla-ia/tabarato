@@ -16,6 +16,7 @@ import { CourierReviewModal } from '../../src/components/CourierReviewModal'
 import { useToast } from '../../src/components/Toast'
 import { Relevo } from '../../src/components/Relevo'
 import { relevo } from '../../src/theme/relevo'
+import { brl } from '../../src/utils/money'
 
 const PRIMARY    = '#FF5500'
 const SUCCESS    = '#059669'
@@ -262,7 +263,7 @@ const PAYMENT_ICON: Record<string, React.ComponentProps<typeof Ionicons>['name']
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-function fmt(val: number | string) { return `R$ ${Number(val ?? 0).toFixed(2)}` }
+function fmt(val: number | string) { return `${brl(Number(val ?? 0))}` }
 
 function fmtDate(iso: string) {
   return new Date(iso).toLocaleDateString('pt-BR', {

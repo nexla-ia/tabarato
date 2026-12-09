@@ -120,6 +120,29 @@ export function assertExpectedTotal(charges: PaymentCharges, expected: number | 
   }
 }
 
+/**
+ * Regras de pagamento da LOJA por cima das da plataforma: a loja pode aceitar só
+ * PIX, ou limitar o parcelamento (o teto é o menor entre a loja e o admin). Num
+ * carrinho com várias lojas vale a regra mais restrita entre elas.
+ */
+export function termsForStores(
+  terms: PaymentTerms,
+  method: string,
+  stores: Array<{ name: string; acceptsCard?: boolean | null; maxInstallments?: number | null }>,
+): PaymentTerms {
+  if (method === 'CREDIT_CARD' || method === 'DEBIT_CARD') {
+    const onlyPix = stores.find((s) => s.acceptsCard === false)
+    if (onlyPix) {
+      throw new BadRequestException(`A loja "${onlyPix.name}" aceita só PIX. Escolha PIX para pagar.`)
+    }
+  }
+  const caps = stores
+    .map((s) => s.maxInstallments)
+    .filter((n): n is number => typeof n === 'number' && n >= 1)
+  if (!caps.length) return terms
+  return { ...terms, maxInstallments: Math.max(1, Math.min(terms.maxInstallments, ...caps)) }
+}
+
 /** Barra parcelas acima do permitido para o valor (máximo do admin e parcela mínima). */
 export function assertInstallments(method: string, requested: number | undefined, total: number, terms: PaymentTerms) {
   if (method !== 'CREDIT_CARD' || !requested || requested <= 1) return
@@ -127,8 +150,8 @@ export function assertInstallments(method: string, requested: number | undefined
   if (requested > max) {
     throw new BadRequestException(
       max <= 1
-        ? 'Neste valor o cartão é só à vista.'
-        : `Neste valor dá para parcelar em até ${max}x (parcela mínima de R$ ${MIN_INSTALLMENT_VALUE},00).`,
+        ? 'Neste pedido o cartão é só à vista.'
+        : `Neste pedido dá para parcelar em até ${max}x (parcela mínima de R$ ${MIN_INSTALLMENT_VALUE},00).`,
     )
   }
 }
@@ -486,7 +509,11 @@ export class OrdersService {
 
     // Parcelamento + taxa do pagamento (paga pela loja). `charged` é o que o cliente
     // paga de fato (total + juros, se parcelou acima das parcelas sem juros).
-    const terms = termsForProvider(await this.settings.paymentTerms(), this.payments.asaasCardCheckoutEnabled)
+    const terms = termsForStores(
+      termsForProvider(await this.settings.paymentTerms(), this.payments.asaasCardCheckoutEnabled),
+      dto.paymentMethod,
+      [store as any],
+    )
     assertInstallments(dto.paymentMethod, dto.installments, total, terms)
     // Frete do motoboy pago pelo cliente é da plataforma — fica fora da base da loja.
     const platformDelivery = !isStoreDelivery && !couponFreeShipping ? deliveryFee : 0
@@ -620,7 +647,9 @@ export class OrdersService {
     // carteira na entrega (a loja já recebeu no pagamento). Mesma fórmula do crédito
     // da loja na entrega: subtotal − cupom − promoção − comissão − (frete se grátis).
     let asaasSplit: Array<{ walletId: string; fixedValue: number }> | undefined
-    if (this.payments.asaasMoneyInEnabled && (store as any).asaasWalletId) {
+    // Só com a subconta APROVADA no Asaas (antes disso ele recusa o split): até lá a
+    // parte da loja entra na Carteira dela na entrega.
+    if (this.payments.asaasMoneyInEnabled && (store as any).asaasWalletId && (store as any).asaasAccountStatus === 'APPROVED') {
       const commission = await this.settings.commissionFor(subtotal)
       const storeShare = storeShareOf({ subtotal, couponDiscount, promoDiscount, commission, deliveryFee, freeShipping: couponFreeShipping, storeDelivers: isStoreDelivery, installmentInterest: pay0.interest, paymentFee: pay0.fee })
       if (storeShare > 0) {
@@ -676,7 +705,8 @@ export class OrdersService {
     // PENDING e é confirmado pelo webhook CHECKOUT_PAID.
     if (['CREDIT_CARD', 'DEBIT_CARD'].includes(dto.paymentMethod) && this.payments.asaasCardCheckoutEnabled) {
       try {
-        const { checkoutUrl } = await this.payments.createAsaasCardCheckout(payment.id, charged, order.id, { installments: charges.installments, asaasSplit })
+        const { checkoutUrl, splitFellBack } = await this.payments.createAsaasCardCheckout(payment.id, charged, order.id, { installments: charges.installments, asaasSplit })
+        if (splitFellBack) await this.prisma.order.update({ where: { id: order.id }, data: { paidViaSplit: false } }).catch(() => {})
         if ((order as any).payment) Object.assign((order as any).payment, { gateway: 'ASAAS', checkoutUrl })
       } catch (err: any) {
         this.logger.error('Asaas checkout (cartão) falhou após o pedido ser salvo', err)
@@ -972,7 +1002,11 @@ export class OrdersService {
     })
     const productsTotal = Math.round(groupTotals.reduce((s, t) => s + t.total, 0) * 100) / 100
     // Parcelamento + taxa do pagamento (paga pela loja, rateada entre as lojas).
-    const terms = termsForProvider(await this.settings.paymentTerms(), this.payments.asaasCardCheckoutEnabled)
+    const terms = termsForStores(
+      termsForProvider(await this.settings.paymentTerms(), this.payments.asaasCardCheckoutEnabled),
+      dto.paymentMethod,
+      prepared.map((g) => g.store as any),
+    )
     assertInstallments(dto.paymentMethod, dto.installments, productsTotal, terms)
     const charges = paymentCharges(dto.paymentMethod, dto.installments, groupTotals.map((t) => t.total), terms, {
       // Frete do motoboy pago pelo cliente é da plataforma — fica fora da base da loja.
@@ -1071,7 +1105,8 @@ export class OrdersService {
       const splitOrderIds: string[] = []
       for (const [gi, g] of prepared.entries()) {
         const walletId = (g.store as any).asaasWalletId
-        if (!walletId) continue
+        // Subconta ainda não aprovada no Asaas → essa loja recebe pela Carteira.
+        if (!walletId || (g.store as any).asaasAccountStatus !== 'APPROVED') continue
         const commission = await this.settings.commissionFor(g.subtotal)
         const pc = charges.perOrder[gi]
         const share = storeShareOf({ subtotal: g.subtotal, couponDiscount: g.couponDiscount, promoDiscount: g.promoDiscount, commission, deliveryFee: g.deliveryFee, freeShipping: g.couponFreeShipping, storeDelivers: g.storeDelivers, installmentInterest: pc.interest, paymentFee: pc.fee })
@@ -1112,7 +1147,8 @@ export class OrdersService {
 
     if (['CREDIT_CARD', 'DEBIT_CARD'].includes(dto.paymentMethod) && this.payments.asaasCardCheckoutEnabled) {
       try {
-        const { checkoutUrl } = await this.payments.createAsaasCardCheckout(payment.id, grandTotal, firstOrder.id, { installments: charges.installments, asaasSplit })
+        const { checkoutUrl, splitFellBack } = await this.payments.createAsaasCardCheckout(payment.id, grandTotal, firstOrder.id, { installments: charges.installments, asaasSplit })
+        if (splitFellBack) await this.prisma.order.updateMany({ where: { paymentId: payment.id }, data: { paidViaSplit: false } }).catch(() => {})
         paymentOut = { ...paymentOut, gateway: 'ASAAS', checkoutUrl }
         orders.forEach((o) => { if (o.payment) Object.assign(o.payment, { gateway: 'ASAAS', checkoutUrl }) })
       } catch (err: any) {

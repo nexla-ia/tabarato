@@ -1,4 +1,4 @@
-import { ArrayMaxSize, IsArray, IsInt, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator'
+import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator'
 
 export class UpdateStoreDto {
   @IsString()
@@ -94,6 +94,19 @@ export class UpdateStoreDto {
   @Max(10000)
   @IsOptional()
   maxConcurrentOrders?: number | null
+
+  // Formas de pagamento: false = só PIX.
+  @IsBoolean()
+  @IsOptional()
+  acceptsCard?: boolean
+
+  // Até quantas vezes a loja deixa parcelar (null = o máximo da plataforma).
+  // O teto real é o menor entre este e o do admin.
+  @IsInt()
+  @Min(1)
+  @Max(12)
+  @IsOptional()
+  maxInstallments?: number | null
 
   // Categorias da loja (many-to-many). Enviar o conjunto COMPLETO — o service
   // faz `set`, substituindo as anteriores (permite adicionar E remover).

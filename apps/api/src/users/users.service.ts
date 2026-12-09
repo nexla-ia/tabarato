@@ -87,9 +87,13 @@ export class UsersService {
   }
 
   async update(id: string, dto: UpdateUserDto) {
+    const { acceptedTerms, termsVersion, ...rest } = dto
     return this.prisma.user.update({
       where: { id },
-      data: dto,
+      data: {
+        ...rest,
+        ...(acceptedTerms ? { termsAcceptedAt: new Date(), termsVersion: termsVersion ?? null } : {}),
+      },
       select: {
         id: true,
         name: true,

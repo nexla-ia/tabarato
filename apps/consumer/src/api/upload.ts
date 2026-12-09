@@ -110,15 +110,33 @@ export async function uploadDocumentImage(
  * problemas do celular real (que não aparecem no emulador): (1) HEIC do Samsung,
  * que o servidor recusa; (2) fotos de câmera de vários MB que estouram o limite.
  */
-async function prepareJpeg(uri: string): Promise<string> {
+async function prepareJpeg(uri: string, width = 1400): Promise<string> {
   try {
     const out = await ImageManipulator.manipulateAsync(
       uri,
-      [{ resize: { width: 1400 } }],
+      [{ resize: { width } }],
       { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG },
     )
     return out.uri
   } catch (e: any) {
     throw new Error(`Falha ao preparar a foto no aparelho: ${e?.message ?? e ?? 'erro'}`)
   }
+}
+
+/**
+ * Documento da conta de recebimento (Asaas) da loja. A API repassa direto ao Asaas
+ * e não guarda o arquivo. Foto vira JPEG maior que o normal (texto do documento
+ * precisa ficar legível); PDF vai como está.
+ */
+export async function uploadAsaasDocument(
+  groupId: string,
+  uri: string,
+  opts: { pdf: boolean; name?: string },
+): Promise<{ status: string }> {
+  const endpoint = `/stores/my/asaas/documents/${encodeURIComponent(groupId)}`
+  if (opts.pdf) {
+    return postMultipart(endpoint, uri, { name: opts.name ?? 'documento.pdf', type: 'application/pdf' })
+  }
+  const prepared = await prepareJpeg(uri, 2000)
+  return postMultipart(endpoint, prepared, { name: 'documento.jpg', type: 'image/jpeg' })
 }

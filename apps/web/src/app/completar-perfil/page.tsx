@@ -5,6 +5,7 @@ import { Navbar } from '@/components/Navbar'
 import { useAuth } from '@/hooks/useAuth'
 import { api } from '@/lib/api'
 import { reverseCity } from '@/lib/geocoding'
+import { TERMOS_VERSAO } from '@/lib/legal'
 
 const STATES = ['AC','AL','AM','AP','BA','CE','DF','ES','GO','MA','MG','MS','MT','PA','PB','PE','PI','PR','RJ','RN','RO','RR','RS','SC','SE','SP','TO']
 
@@ -19,6 +20,7 @@ export default function CompletarPerfilPage() {
   const [locating, setLocating] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [acceptedTerms, setAcceptedTerms] = useState(false)
 
   useEffect(() => {
     if (ready && !user) { router.push('/login?redirect=/completar-perfil'); return }
@@ -50,9 +52,10 @@ export default function CompletarPerfilPage() {
 
   async function save() {
     if (!city.trim()) { setError('Informe sua cidade.'); return }
+    if (!acceptedTerms) { setError('Para continuar, aceite os Termos de Uso e a Política de Privacidade.'); return }
     setSaving(true); setError('')
     try {
-      await api.patch('/users/me', { city: city.trim(), state, phone: phone.trim() || undefined })
+      await api.patch('/users/me', { city: city.trim(), state, phone: phone.trim() || undefined, acceptedTerms: true, termsVersion: TERMOS_VERSAO })
       router.push('/')
     } catch (e: any) {
       setError(e?.response?.data?.message ?? 'Não foi possível salvar. Tente de novo.')
@@ -95,6 +98,20 @@ export default function CompletarPerfilPage() {
         <label style={label}>Telefone (opcional)</label>
         <input style={{ ...input, marginBottom: 6 }} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(69) 99999-9999" inputMode="tel" />
         <p style={{ fontSize: 12, color: 'var(--muted, #b0a098)', marginBottom: 20 }}>Ajuda a loja e o entregador a falarem com você.</p>
+
+        <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 13, color: 'var(--muted, #9A8880)', lineHeight: 1.45, marginBottom: 18, cursor: 'pointer' }}>
+          <input
+            id="accept-terms"
+            type="checkbox"
+            checked={acceptedTerms}
+            onChange={(e) => setAcceptedTerms(e.target.checked)}
+            style={{ width: 18, height: 18, marginTop: 1, flexShrink: 0, accentColor: 'var(--primary, #FF6600)' }}
+          />
+          <span>
+            Li e aceito os <a href="/termos" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary, #FF6600)', fontWeight: 700 }}>Termos de Uso</a> e a{' '}
+            <a href="/privacidade" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary, #FF6600)', fontWeight: 700 }}>Política de Privacidade</a>.
+          </span>
+        </label>
 
         {error && <p style={{ color: '#DC2626', fontSize: 13, marginBottom: 14 }}>{error}</p>}
 

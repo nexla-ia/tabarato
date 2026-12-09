@@ -21,6 +21,7 @@ import { MpDeviceWebView } from '../src/components/MpDeviceWebView'
 import { Relevo } from '../src/components/Relevo'
 import { relevo, LABIO_LARANJA, LABIO_NEUTRO } from '../src/theme/relevo'
 import { CardTerms, DEFAULT_CARD_TERMS, installmentPlan, maxInstallmentsFor } from '../src/utils/parcelas'
+import { brl } from '../src/utils/money'
 
 const PRIMARY = '#FF5500'
 const PRIMARY_LIGHT = '#FFF0EB'
@@ -81,7 +82,7 @@ function genIdemKey() {
 
 const PAYMENT_METHODS = [
   { value: 'PIX',         label: 'Pix',    desc: 'Pagamento instantâneo',       icon: 'flash', iconColor: '#059669', iconBg: '#D1FAE5' },
-  { value: 'CREDIT_CARD', label: 'Cartão', desc: 'Crédito ou débito · via MP',  icon: 'card',  iconColor: '#2563EB', iconBg: '#DBEAFE' },
+  { value: 'CREDIT_CARD', label: 'Cartão', desc: 'Crédito à vista ou parcelado',  icon: 'card',  iconColor: '#2563EB', iconBg: '#DBEAFE' },
 ] as const
 
 // Parcelamento: 1x a 10x.
@@ -146,7 +147,8 @@ export default function CheckoutScreen() {
   // Coordenadas por loja (multi-loja: 1 entrega por loja) → frete somado.
   const [storeCoordsMap, setStoreCoordsMap] = useState<Record<string, { lat: number; lng: number }>>({})
   // Nome/endereço/telefone de cada loja — usado na retirada na loja (onde buscar).
-  const [storeInfoMap, setStoreInfoMap] = useState<Record<string, { name?: string; address?: string; phone?: string }>>({})
+  // + as formas de pagamento que cada loja aceita (só PIX / até N parcelas).
+  const [storeInfoMap, setStoreInfoMap] = useState<Record<string, { name?: string; address?: string; phone?: string; acceptsCard?: boolean; maxInstallments?: number | null }>>({})
   const [estimatedFee, setEstimatedFee] = useState<number | null>(null)
   // Taxa de entrega por loja vinda do BACKEND (reflete a config de preços atual).
   const [storeFeesMap, setStoreFeesMap] = useState<Record<string, number>>({})
@@ -179,10 +181,26 @@ export default function CheckoutScreen() {
     staleTime: 5 * 60 * 1000,
   })
   // Juros nosso só no cartão pelo Asaas (no Mercado Pago o próprio MP cuida disso).
-  const baseCardTerms: CardTerms = pricingCfg?.card ?? DEFAULT_CARD_TERMS
+  const platformCardTerms: CardTerms = pricingCfg?.card ?? DEFAULT_CARD_TERMS
+  // A loja escolhe se aceita cartão e até quantas vezes. Várias lojas no carrinho =
+  // vale a mais restrita (a API confere de novo no pedido).
+  const onlyPixStoreNames = cartGroups
+    .filter((g) => storeInfoMap[g.storeId]?.acceptsCard === false)
+    .map((g) => storeInfoMap[g.storeId]?.name ?? g.storeName)
+  const cardBlocked = onlyPixStoreNames.length > 0
+  const storeInstallmentCaps = cartGroups
+    .map((g) => storeInfoMap[g.storeId]?.maxInstallments)
+    .filter((n): n is number => typeof n === 'number' && n >= 1)
+  const baseCardTerms: CardTerms = storeInstallmentCaps.length
+    ? { ...platformCardTerms, maxInstallments: Math.max(1, Math.min(platformCardTerms.maxInstallments, ...storeInstallmentCaps)) }
+    : platformCardTerms
   const cardTerms: CardTerms = payCfg?.card === 'ASAAS'
     ? baseCardTerms
     : { ...baseCardTerms, interestMonthlyPct: 0, freeInstallments: baseCardTerms.maxInstallments }
+  // Loja só PIX: se o cartão estava escolhido, volta para o PIX.
+  useEffect(() => {
+    if (cardBlocked && paymentMethod === 'CREDIT_CARD') setPaymentMethod('PIX')
+  }, [cardBlocked, paymentMethod])
   // Parcelas válidas para o valor (o total pode cair depois de escolher, ex.: cupom).
   const effectiveInstallments = (total: number) => Math.max(1, Math.min(installments, maxInstallmentsFor(total, cardTerms)))
   // ── Retirada na loja ──
@@ -332,10 +350,10 @@ export default function CheckoutScreen() {
       api.get(`/stores/${id}`).then(r => [id, r.data] as const).catch(() => null)
     )).then(pairs => {
       const coords: Record<string, { lat: number; lng: number }> = {}
-      const info: Record<string, { name?: string; address?: string; phone?: string }> = {}
+      const info: Record<string, { name?: string; address?: string; phone?: string; acceptsCard?: boolean; maxInstallments?: number | null }> = {}
       for (const p of pairs) if (p) {
         coords[p[0]] = { lat: p[1].lat, lng: p[1].lng }
-        info[p[0]] = { name: p[1].name, address: p[1].address, phone: p[1].phone }
+        info[p[0]] = { name: p[1].name, address: p[1].address, phone: p[1].phone, acceptsCard: p[1].acceptsCard, maxInstallments: p[1].maxInstallments }
       }
       setStoreCoordsMap(coords)
       setStoreInfoMap(info)
@@ -517,7 +535,7 @@ export default function CheckoutScreen() {
       if (pixUnavailable) {
         showAlert({
           type: 'warning',
-          title: 'PIX indisponível nesta loja',
+          title: /não habilitou o PIX/i.test(apiMsg) ? 'PIX indisponível nesta loja' : 'Não foi possível gerar o PIX',
           message,
           confirmText: 'Pagar com cartão',
           cancelText: 'Agora não',
@@ -938,10 +956,12 @@ export default function CheckoutScreen() {
         <View style={styles.pmGrid}>
           {PAYMENT_METHODS.map((pm) => {
             const isSelected = paymentMethod === pm.value
+            const unavailable = pm.value === 'CREDIT_CARD' && cardBlocked
             return (
               <TouchableOpacity
                 key={pm.value}
-                style={[styles.pmCard, isSelected && styles.pmCardSelected]}
+                style={[styles.pmCard, isSelected && styles.pmCardSelected, unavailable && styles.pmCardDisabled]}
+                disabled={unavailable}
                 onPress={() => {
                   // Trocar de método = nova tentativa de pagamento → chave nova
                   // (senão o backend devolveria o pedido do método anterior).
@@ -962,11 +982,18 @@ export default function CheckoutScreen() {
                 <Text style={[styles.pmLabel, isSelected && styles.pmLabelSelected]} numberOfLines={1}>
                   {pm.label}
                 </Text>
-                <Text style={styles.pmDesc} numberOfLines={1}>{pm.desc}</Text>
+                <Text style={styles.pmDesc} numberOfLines={1}>{unavailable ? 'Loja aceita só PIX' : pm.desc}</Text>
               </TouchableOpacity>
             )
           })}
         </View>
+        {cardBlocked && (
+          <Text style={styles.onlyPixNote}>
+            {onlyPixStoreNames.length === 1
+              ? `A loja ${onlyPixStoreNames[0]} aceita só PIX.`
+              : `As lojas ${onlyPixStoreNames.join(', ')} aceitam só PIX.`}
+          </Text>
+        )}
 
         {/* ── PIX (Asaas): CPF do pagador ── */}
         {!isCard && asaasPix && (
@@ -1105,7 +1132,7 @@ export default function CheckoutScreen() {
             </View>
             <Text style={styles.installmentRule}>
               {maxInst <= 1
-                ? `Neste valor o cartão é só à vista (parcela mínima de R$ ${cardTerms.minInstallmentValue.toFixed(2)}).`
+                ? `Neste valor o cartão é só à vista (parcela mínima de ${brl(cardTerms.minInstallmentValue)}).`
                 : cardTerms.freeInstallments >= maxInst
                   ? `Até ${maxInst}x sem juros.`
                   : `Até ${Math.max(1, cardTerms.freeInstallments)}x sem juros · de ${cardTerms.freeInstallments + 1}x a ${maxInst}x com juros de ${cardTerms.interestMonthlyPct.toFixed(2).replace('.', ',')}% ao mês.`}
@@ -1132,10 +1159,10 @@ export default function CheckoutScreen() {
             )}
             <Text style={styles.installmentHint}>
               {instCount === 1
-                ? `À vista: R$ ${plan.chargedTotal.toFixed(2)}`
+                ? `À vista: ${brl(plan.chargedTotal)}`
                 : plan.interestFree
-                  ? `${instCount}x de R$ ${plan.installmentValue.toFixed(2)} sem juros · total R$ ${plan.chargedTotal.toFixed(2)}`
-                  : `${instCount}x de R$ ${plan.installmentValue.toFixed(2)} · total R$ ${plan.chargedTotal.toFixed(2)} (R$ ${plan.interest.toFixed(2)} de juros)`}
+                  ? `${instCount}x de ${brl(plan.installmentValue)} sem juros · total ${brl(plan.chargedTotal)}`
+                  : `${instCount}x de ${brl(plan.installmentValue)} · total ${brl(plan.chargedTotal)} (${brl(plan.interest)} de juros)`}
             </Text>
             {cardCheckout && instCount > 1 && (
               <Text style={[styles.installmentHint, { color: MUTED, fontWeight: '500' }]}>
@@ -1164,7 +1191,7 @@ export default function CheckoutScreen() {
               </View>
               <Text style={styles.summaryItemName} numberOfLines={1}>{item.product.name}</Text>
               <Text style={styles.summaryItemPrice}>
-                R$ {((item.variation?.price ?? item.product.basePrice ?? 0) * item.quantity).toFixed(2)}
+                {brl(((item.variation?.price ?? item.product.basePrice ?? 0) * item.quantity))}
               </Text>
             </View>
           ))}
@@ -1226,7 +1253,7 @@ export default function CheckoutScreen() {
 
           <View style={styles.summaryRow}>
             <Text style={styles.summaryLabel}>Subtotal</Text>
-            <Text style={styles.summaryValue}>R$ {subtotal.toFixed(2)}</Text>
+            <Text style={styles.summaryValue}>{brl(subtotal)}</Text>
           </View>
           {/* Com entrega pela loja, mostra o frete de cada loja separado. */}
           {!isPickup && deliveryKnown && storeDeliveryIds.length > 0 ? cartGroups.map((g) => {
@@ -1243,13 +1270,13 @@ export default function CheckoutScreen() {
                 </View>
                 {freeShip && fee > 0 ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Text style={[styles.summaryValue, { color: MUTED, textDecorationLine: 'line-through', fontSize: 13 }]}>R$ {fee.toFixed(2)}</Text>
+                    <Text style={[styles.summaryValue, { color: MUTED, textDecorationLine: 'line-through', fontSize: 13 }]}>{brl(fee)}</Text>
                     <Text style={[styles.summaryValue, { color: SUCCESS, fontWeight: '800' }]}>Grátis</Text>
                   </View>
                 ) : fee === 0 ? (
                   <Text style={[styles.summaryValue, { color: SUCCESS, fontWeight: '800' }]}>Grátis</Text>
                 ) : (
-                  <Text style={styles.summaryValue}>R$ {fee.toFixed(2)}</Text>
+                  <Text style={styles.summaryValue}>{brl(fee)}</Text>
                 )}
               </View>
             )
@@ -1265,11 +1292,11 @@ export default function CheckoutScreen() {
               <Text style={[styles.summaryValue, { color: MUTED, fontStyle: 'italic' }]}>a calcular</Text>
             ) : deliveryCharged < deliveryFee ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Text style={[styles.summaryValue, { color: MUTED, textDecorationLine: 'line-through', fontSize: 13 }]}>R$ {deliveryFee.toFixed(2)}</Text>
-                <Text style={[styles.summaryValue, { color: SUCCESS, fontWeight: '800' }]}>{deliveryCharged === 0 ? 'Grátis' : `R$ ${deliveryCharged.toFixed(2)}`}</Text>
+                <Text style={[styles.summaryValue, { color: MUTED, textDecorationLine: 'line-through', fontSize: 13 }]}>{brl(deliveryFee)}</Text>
+                <Text style={[styles.summaryValue, { color: SUCCESS, fontWeight: '800' }]}>{deliveryCharged === 0 ? 'Grátis' : `${brl(deliveryCharged)}`}</Text>
               </View>
             ) : (
-              <Text style={styles.summaryValue}>R$ {deliveryFee.toFixed(2)}{cartGroups.length > 1 ? ` (${cartGroups.length} entregas)` : ''}</Text>
+              <Text style={styles.summaryValue}>{brl(deliveryFee)}{cartGroups.length > 1 ? ` (${cartGroups.length} entregas)` : ''}</Text>
             )}
           </View>
           )}
@@ -1279,7 +1306,7 @@ export default function CheckoutScreen() {
                 <Ionicons name="pricetag-outline" size={13} color={SUCCESS} />
                 <Text style={[styles.summaryLabel, { color: SUCCESS }]}>Promoções</Text>
               </View>
-              <Text style={[styles.summaryValue, { color: SUCCESS, fontWeight: '700' }]}>-R$ {promoDiscount.toFixed(2)}</Text>
+              <Text style={[styles.summaryValue, { color: SUCCESS, fontWeight: '700' }]}>-{brl(promoDiscount)}</Text>
             </View>
           )}
           {(() => {
@@ -1293,7 +1320,7 @@ export default function CheckoutScreen() {
                   <Ionicons name="ticket-outline" size={13} color={SUCCESS} />
                   <Text style={[styles.summaryLabel, { color: SUCCESS }]}>Desconto</Text>
                 </View>
-                <Text style={[styles.summaryValue, { color: SUCCESS, fontWeight: '700' }]}>-R$ {effCouponLoyalty.toFixed(2)}</Text>
+                <Text style={[styles.summaryValue, { color: SUCCESS, fontWeight: '700' }]}>-{brl(effCouponLoyalty)}</Text>
               </View>
             )
           })()}
@@ -1304,7 +1331,7 @@ export default function CheckoutScreen() {
                 <Ionicons name="card-outline" size={13} color={MUTED} />
                 <Text style={styles.summaryLabel}>Juros do parcelamento ({instCount}x)</Text>
               </View>
-              <Text style={styles.summaryValue}>R$ {plan.interest.toFixed(2)}</Text>
+              <Text style={styles.summaryValue}>{brl(plan.interest)}</Text>
             </View>
           )}
 
@@ -1313,9 +1340,9 @@ export default function CheckoutScreen() {
           <View style={styles.totalRow}>
             <View>
               <Text style={styles.totalLabel}>Total a pagar</Text>
-              <Text style={styles.totalSub}>via {selectedPm.label}{isCard && instCount > 1 ? ` em ${instCount}x de R$ ${plan.installmentValue.toFixed(2)}` : ''}</Text>
+              <Text style={styles.totalSub}>via {selectedPm.label}{isCard && instCount > 1 ? ` em ${instCount}x de ${brl(plan.installmentValue)}` : ''}</Text>
             </View>
-            <Text style={styles.totalValue}>R$ {payTotal.toFixed(2)}</Text>
+            <Text style={styles.totalValue}>{brl(payTotal)}</Text>
           </View>
         </View>
       </ScrollView>
@@ -1323,7 +1350,7 @@ export default function CheckoutScreen() {
       {/* Sticky confirm button */}
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 12 }]}>
         <View style={styles.bottomMeta}>
-          <Text style={styles.bottomTotal}>R$ {payTotal.toFixed(2)}</Text>
+          <Text style={styles.bottomTotal}>{brl(payTotal)}</Text>
           <Text style={styles.bottomTotalSub}>{isPickup ? 'Total (retirada na loja)' : (deliveryKnown ? 'Total com entrega' : 'Calculando entrega…')}</Text>
         </View>
         <Relevo
@@ -1719,6 +1746,8 @@ const styles = StyleSheet.create({
   pmLabel: { fontSize: 13, fontWeight: '800', color: TEXT, marginBottom: 3 },
   pmLabelSelected: { color: PRIMARY },
   pmDesc: { fontSize: 11, color: MUTED },
+  pmCardDisabled: { opacity: 0.45 },
+  onlyPixNote: { fontSize: 12, color: MUTED, marginTop: 8, lineHeight: 17 },
 
   // Summary
   summaryCard: {

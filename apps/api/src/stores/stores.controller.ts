@@ -1,4 +1,7 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, Res, UseGuards, BadRequestException } from '@nestjs/common'
+import { Body, Controller, Get, Param, Patch, Post, Query, Res, UseGuards, BadRequestException, UploadedFile, UseInterceptors } from '@nestjs/common'
+import { FileInterceptor } from '@nestjs/platform-express'
+import { Throttle } from '@nestjs/throttler'
+import { memoryStorage } from 'multer'
 import { Response } from 'express'
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard'
 import { OptionalJwtAuthGuard } from '../common/guards/optional-jwt-auth.guard'
@@ -10,10 +13,16 @@ import { CreateStoreDto } from './dto/create-store.dto'
 import { UpdateStoreDto } from './dto/update-store.dto'
 import { AsaasOnboardDto } from './dto/asaas-onboard.dto'
 import { AcceptTermsDto } from './dto/accept-terms.dto'
+import { AsaasVerificationService } from './asaas-verification.service'
+
+const DOC_TYPES = ['image/jpeg', 'image/png', 'application/pdf']
 
 @Controller('stores')
 export class StoresController {
-  constructor(private readonly storesService: StoresService) {}
+  constructor(
+    private readonly storesService: StoresService,
+    private readonly verification: AsaasVerificationService,
+  ) {}
 
   // Login opcional: a conta de demonstração vê a loja de demonstração.
   @UseGuards(OptionalJwtAuthGuard)
@@ -122,6 +131,35 @@ export class StoresController {
   @Post('my/asaas/onboard')
   asaasOnboard(@CurrentUser() user: any, @Body() dto: AsaasOnboardDto) {
     return this.storesService.createAsaasAccount(user.sub, dto)
+  }
+
+  // Verificação da subconta: situação + documentos que o Asaas pede.
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('STORE_OWNER')
+  @Get('my/asaas/verification')
+  asaasVerification(@CurrentUser() user: any) {
+    return this.verification.verificacao(user.sub)
+  }
+
+  // Envio de um documento (repassado direto ao Asaas; não fica guardado aqui).
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('STORE_OWNER')
+  @Post('my/asaas/documents/:groupId')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: memoryStorage(),
+      limits: { fileSize: 10 * 1024 * 1024 },
+      fileFilter: (_req, file, cb) => {
+        if (!DOC_TYPES.includes(file.mimetype)) {
+          return cb(new BadRequestException('Formato inválido. Use foto (JPG ou PNG) ou PDF.'), false)
+        }
+        cb(null, true)
+      },
+    }),
+  )
+  asaasDocument(@CurrentUser() user: any, @Param('groupId') groupId: string, @UploadedFile() file: Express.Multer.File) {
+    return this.verification.enviarDocumento(user.sub, groupId, file)
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

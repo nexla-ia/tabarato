@@ -52,6 +52,7 @@ export class AuthService {
         role,
         referralCode: generateReferralCode(),
         referredBy: referrerId,
+        ...(dto.acceptedTerms ? { termsAcceptedAt: new Date(), termsVersion: dto.termsVersion ?? null } : {}),
       },
     })
 

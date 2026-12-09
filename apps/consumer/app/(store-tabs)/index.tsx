@@ -13,6 +13,7 @@ import { useToast } from '../../src/components/Toast'
 import { STORE_TERMS_URL, STORE_TERMS_VERSION } from '../../src/links'
 import { AdPromoCard } from '../../src/components/AdPromoCard'
 import { MarcaT } from '../../src/components/MarcaT'
+import { brl } from '../../src/utils/money'
 
 type IoniconName = React.ComponentProps<typeof Ionicons>['name']
 type OrderStatus = 'PENDING' | 'CONFIRMED' | 'PREPARING' | 'READY' | 'PICKED_UP' | 'DELIVERED' | 'CANCELLED'
@@ -629,7 +630,7 @@ export default function StoreDashboard() {
                     <Text style={styles.orderClient}>{order.client}</Text>
                     <Text style={styles.orderItems} numberOfLines={1}>{order.items}</Text>
                     <View style={styles.orderBottom}>
-                      <Text style={styles.orderTotal}>R$ {Number(order.total ?? 0).toFixed(2)}</Text>
+                      <Text style={styles.orderTotal}>{brl(Number(order.total ?? 0))}</Text>
                       <View style={styles.orderTimeWrap}>
                         <Ionicons name="time-outline" size={11} color="#9A8880" />
                         <Text style={styles.orderTime}>{order.time}</Text>

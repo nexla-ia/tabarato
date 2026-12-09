@@ -21,9 +21,9 @@
     },
     "preview": {
       "distribution": "internal",
-      "credentialsSource": "local",
       "android": {
-        "buildType": "apk"
+        "buildType": "apk",
+        "credentialsSource": "local"
       },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://api-production-b730d.up.railway.app/api",
@@ -34,9 +34,12 @@
       }
     },
     "production": {
-      "credentialsSource": "local",
       "android": {
-        "buildType": "app-bundle"
+        "buildType": "app-bundle",
+        "credentialsSource": "local"
+      },
+      "ios": {
+        "credentialsSource": "remote"
       },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://api-production-b730d.up.railway.app/api",
@@ -48,6 +51,14 @@
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "ios": {
+        "ascAppId": "6842967031",
+        "appleTeamId": "Y8YV8V5W5R",
+        "ascApiKeyPath": "./credentials/AuthKey_FMJ6TWTR39.p8",
+        "ascApiKeyIssuerId": "bcc24df0-a16d-443e-a41a-b8f11c3a20d1",
+        "ascApiKeyId": "FMJ6TWTR39"
+      }
+    }
   }
 }

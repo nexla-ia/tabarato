@@ -12,7 +12,7 @@ import { formatPhoneBR } from '../../src/utils/phone'
 import { useToast } from '../../src/components/Toast'
 import { Relevo } from '../../src/components/Relevo'
 import { relevo, LABIO_LARANJA } from '../../src/theme/relevo'
-import { TERMS_URL, PRIVACY_URL } from '../../src/links'
+import { TERMS_URL, PRIVACY_URL, USER_TERMS_VERSION } from '../../src/links'
 import { BibleOfferModal } from '../../src/components/BibleOfferModal'
 
 type RegisterRole = 'CONSUMER' | 'COURIER'
@@ -71,6 +71,7 @@ export default function RegisterScreen() {
   const [showStates, setShowStates] = useState(false)
   const [loading, setLoading] = useState(false)
   const [referralCode, setReferralCode] = useState(params.ref ?? '')
+  const [acceptedTerms, setAcceptedTerms] = useState(false)
   const setAuth = useAuthStore((s) => s.setAuth)
   // Oferta da Bíblia de cortesia: aparece depois da conta criada, antes de entrar
   // no app. Só para cliente — entregador segue direto pro painel dele.
@@ -94,11 +95,17 @@ export default function RegisterScreen() {
       toast('Precisamos da sua cidade para mostrar lojas perto de você.', 'error')
       return
     }
+    if (!acceptedTerms) {
+      toast('Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.', 'error')
+      return
+    }
     setLoading(true)
     try {
       const { data } = await api.post('/auth/register', {
         name, email, phone, password, city, state, role,
         referralCode: referralCode.trim().toUpperCase() || undefined,
+        acceptedTerms: true,
+        termsVersion: USER_TERMS_VERSION,
       })
       await setAuth(data.user, data.accessToken, data.refreshToken)
       if (role === 'COURIER') {
@@ -300,6 +307,30 @@ export default function RegisterScreen() {
             </View>
           )}
 
+          {/* Aceite dos termos: checkbox de verdade — é o ato que fica registrado. */}
+          <TouchableOpacity
+            style={styles.termsRow}
+            onPress={() => setAcceptedTerms((v) => !v)}
+            activeOpacity={0.7}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: acceptedTerms }}
+          >
+            <View style={[styles.termsBox, acceptedTerms && styles.termsBoxOn]}>
+              {acceptedTerms && <Ionicons name="checkmark" size={14} color="#fff" />}
+            </View>
+            <Text style={styles.termsText}>
+              Li e aceito os{' '}
+              <Text style={styles.termsLink} onPress={() => Linking.openURL(TERMS_URL).catch(() => {})}>
+                Termos de Uso
+              </Text>
+              {' '}e a{' '}
+              <Text style={styles.termsLink} onPress={() => Linking.openURL(PRIVACY_URL).catch(() => {})}>
+                Política de Privacidade
+              </Text>
+              .
+            </Text>
+          </TouchableOpacity>
+
           {/* CTA */}
           <Relevo style={styles.btn} onPress={handleRegister} disabled={loading}>
             <View style={styles.btnInner}>
@@ -312,18 +343,6 @@ export default function RegisterScreen() {
               }
             </View>
           </Relevo>
-
-          <Text style={styles.terms}>
-            Ao continuar, você concorda com os{' '}
-            <Text style={styles.termsLink} onPress={() => Linking.openURL(TERMS_URL).catch(() => {})}>
-              Termos de Uso
-            </Text>
-            {' '}e com a{' '}
-            <Text style={styles.termsLink} onPress={() => Linking.openURL(PRIVACY_URL).catch(() => {})}>
-              Política de Privacidade
-            </Text>
-            .
-          </Text>
         </View>
 
       </ScrollView>
@@ -458,7 +477,13 @@ const styles = StyleSheet.create({
   },
   btnText: { color: '#fff', fontSize: 16, fontWeight: '800', letterSpacing: 0.2 },
 
-  terms: { textAlign: 'center', color: '#B0A098', fontSize: 12, marginTop: 18, lineHeight: 18 },
+  termsRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 18, marginBottom: 4, paddingRight: 4 },
+  termsBox: {
+    width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: '#D9C9BF',
+    alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff', marginTop: 1,
+  },
+  termsBoxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  termsText: { flex: 1, fontSize: 13, color: '#7A5C4A', lineHeight: 19 },
   termsLink: { color: colors.primary, fontWeight: '700' },
 
   roleRow: { flexDirection: 'row', gap: 9, marginBottom: 8 },

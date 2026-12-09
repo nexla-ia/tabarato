@@ -36,6 +36,10 @@ export interface Store {
   photos?: string[]
   documentUrl?: string | null
   maxConcurrentOrders?: number | null
+  /** false = a loja recebe só por PIX. */
+  acceptsCard?: boolean
+  /** Até quantas vezes o cliente parcela nesta loja (null = máximo da plataforma). */
+  maxInstallments?: number | null
   /** Taxa que a loja cobra quando ela mesma entrega (itens "Entrega feita pela loja"). 0 = grátis. */
   ownDeliveryFee?: number | string | null
   /** Aceite dos Termos do Lojista — null nas lojas criadas antes do registro. */

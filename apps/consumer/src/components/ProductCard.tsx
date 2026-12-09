@@ -4,6 +4,7 @@ import { promoLabel } from '../utils/promo'
 import { colors } from '../theme/colors'
 import { relevo } from '../theme/relevo'
 import { Relevo } from './Relevo'
+import { brl } from '../utils/money'
 
 interface Props {
   product: Product
@@ -21,8 +22,8 @@ export function ProductCard({ product, onAdd, onPress }: Props) {
     : isOut(product.stock)
 
   const price = hasVars
-    ? `A partir de R$ ${Math.min(...product.variations.map((v) => Number(v.price))).toFixed(2)}`
-    : `R$ ${Number(product.basePrice ?? 0).toFixed(2)}`
+    ? `A partir de ${brl(Math.min(...product.variations.map((v) => Number(v.price))))}`
+    : `${brl(Number(product.basePrice ?? 0))}`
 
   const promo = promoLabel(product.promoBuyQty, product.promoPayQty)
 

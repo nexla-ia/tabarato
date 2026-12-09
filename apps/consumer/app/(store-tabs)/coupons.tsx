@@ -11,6 +11,7 @@ import { api } from '../../src/api/client'
 import { useToast } from '../../src/components/Toast'
 import { Relevo } from '../../src/components/Relevo'
 import { relevo, LABIO_NEUTRO } from '../../src/theme/relevo'
+import { brl } from '../../src/utils/money'
 
 const PRIMARY   = '#FF5500'
 const BG        = '#FFF8F3'
@@ -82,7 +83,7 @@ function CouponCard({
   const discountLabel = hasDiscount
     ? (isPercent
         ? `${coupon.discountPercent}% OFF`
-        : `R$ ${Number(coupon.discountFixed ?? 0).toFixed(2)} OFF`)
+        : `${brl(Number(coupon.discountFixed ?? 0))} OFF`)
     : 'FRETE GRÁTIS'
 
   const expired = coupon.expiresAt && new Date(coupon.expiresAt) < new Date()
@@ -145,7 +146,7 @@ function CouponCard({
           {coupon.minOrderValue ? (
             <View style={styles.metaChip}>
               <Ionicons name="cart-outline" size={11} color={MUTED} />
-              <Text style={styles.metaChipText}>Mín. R$ {Number(coupon.minOrderValue).toFixed(2)}</Text>
+              <Text style={styles.metaChipText}>Mín. {brl(Number(coupon.minOrderValue))}</Text>
             </View>
           ) : null}
           {coupon.expiresAt ? (

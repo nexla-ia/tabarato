@@ -2,6 +2,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { Order } from '../types'
 import { colors } from '../theme/colors'
 import { relevo } from '../theme/relevo'
+import { brl } from '../utils/money'
 
 const STATUS_LABEL: Record<string, string> = {
   PENDING: 'Aguardando confirmação',
@@ -83,7 +84,7 @@ export function OrderCard({ order, onPress }: Props) {
         {/* Footer */}
         <View style={styles.footer}>
           <Text style={styles.itemCount}>{order.items.length} {order.items.length === 1 ? 'item' : 'itens'}</Text>
-          <Text style={styles.total}>R$ {Number(order.total).toFixed(2)}</Text>
+          <Text style={styles.total}>{brl(Number(order.total))}</Text>
         </View>
       </View>
     </TouchableOpacity>

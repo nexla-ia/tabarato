@@ -68,17 +68,20 @@ export class AsaasService {
   }
 
   /** Chamada genérica à API do Asaas. Lança Error com a descrição do provedor quando !ok. */
-  private async api<T = any>(method: string, path: string, body?: any): Promise<T> {
-    const apiKey = this.config.get<string>('ASAAS_API_KEY')
+  private async api<T = any>(method: string, path: string, body?: any, subaccountKey?: string): Promise<T> {
+    // subaccountKey: chamada em nome da SUBCONTA da loja (status, documentos, saldo).
+    const apiKey = subaccountKey || this.config.get<string>('ASAAS_API_KEY')
     if (!apiKey) throw new Error('ASAAS_API_KEY não configurada')
+    const isForm = typeof FormData !== 'undefined' && body instanceof FormData
     const res = await fetch(`${this.baseUrl}${path}`, {
       method,
       headers: {
-        'Content-Type': 'application/json',
+        // multipart: o fetch monta o Content-Type com o boundary sozinho.
+        ...(isForm ? {} : { 'Content-Type': 'application/json' }),
         'User-Agent': 'TaBarato',
         access_token: apiKey,
       },
-      body: body ? JSON.stringify(body) : undefined,
+      body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
     })
     const data: any = await res.json().catch(() => ({}))
     if (!res.ok) {
@@ -306,6 +309,51 @@ export class AsaasService {
     return { id: data.id, walletId: data.walletId, apiKey: data.apiKey }
   }
 
+  // ── VERIFICAÇÃO DA SUBCONTA (documentos) ───────────────────────────────────────
+
+  /** Situação cadastral da subconta: cada campo é PENDING | AWAITING_APPROVAL | APPROVED | REJECTED. */
+  async getAccountStatus(subaccountKey: string): Promise<AsaasAccountStatus> {
+    const d = await this.api<any>('GET', '/myAccount/status', undefined, subaccountKey)
+    return {
+      commercialInfo: d.commercialInfo ?? null,
+      bankAccountInfo: d.bankAccountInfo ?? null,
+      documentation: d.documentation ?? null,
+      general: d.general ?? null,
+    }
+  }
+
+  /**
+   * Documentos que o Asaas pede da subconta. Grupo com onboardingUrl só pode ser enviado
+   * pelo link do Asaas (selfie/prova de vida) — o envio por API é recusado.
+   */
+  async getAccountDocuments(subaccountKey: string): Promise<{ rejectReasons: string | null; groups: AsaasDocumentGroup[] }> {
+    const d = await this.api<any>('GET', '/myAccount/documents', undefined, subaccountKey)
+    const groups: AsaasDocumentGroup[] = (Array.isArray(d?.data) ? d.data : []).map((g: any) => ({
+      id: String(g.id),
+      type: String(g.type ?? 'CUSTOM'),
+      status: String(g.status ?? 'NOT_SENT'),
+      title: String(g.title ?? 'Documento'),
+      description: g.description ? String(g.description) : null,
+      responsible: g.responsible?.name ? String(g.responsible.name) : null,
+      onboardingUrl: g.onboardingUrl ? String(g.onboardingUrl) : null,
+    }))
+    return { rejectReasons: d?.rejectReasons ?? null, groups }
+  }
+
+  /** Envia o arquivo de um grupo de documentos (substitui o anterior do mesmo grupo). */
+  async uploadAccountDocument(
+    subaccountKey: string,
+    groupId: string,
+    file: { buffer: Buffer; filename: string; mimetype: string },
+    type: string,
+  ): Promise<{ id: string; status: string }> {
+    const form = new FormData()
+    form.append('documentFile', new Blob([new Uint8Array(file.buffer)], { type: file.mimetype }), file.filename)
+    form.append('type', type)
+    const d = await this.api<any>('POST', `/myAccount/documents/${encodeURIComponent(groupId)}`, form, subaccountKey)
+    return { id: String(d.id), status: String(d.status ?? 'PENDING') }
+  }
+
   /** Saldo disponível de uma conta (usa a apiKey da subconta pra a carteira da loja). */
   async getBalance(apiKey: string): Promise<number> {
     const res = await fetch(`${this.baseUrl}/finance/balance`, {
@@ -396,4 +444,21 @@ export class AsaasService {
     const b = Buffer.from(expected)
     return a.length === b.length && crypto.timingSafeEqual(a, b)
   }
+}
+
+export interface AsaasAccountStatus {
+  commercialInfo: string | null
+  bankAccountInfo: string | null
+  documentation: string | null
+  general: string | null
+}
+
+export interface AsaasDocumentGroup {
+  id: string
+  type: string
+  status: string // NOT_SENT | PENDING | APPROVED | REJECTED | IGNORED
+  title: string
+  description: string | null
+  responsible: string | null
+  onboardingUrl: string | null
 }

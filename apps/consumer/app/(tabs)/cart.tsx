@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import {
-  View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert,
+  View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert, Image,
 } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { router } from 'expo-router'
 import { useCartStore } from '../../src/stores/cart.store'
@@ -11,6 +12,7 @@ import { colors } from '../../src/theme/colors'
 import { relevo } from '../../src/theme/relevo'
 import { useToast } from '../../src/components/Toast'
 import { Relevo } from '../../src/components/Relevo'
+import { brl } from '../../src/utils/money'
 
 // A taxa de entrega é calculada por loja no checkout (por distância).
 
@@ -39,6 +41,8 @@ const stepper = StyleSheet.create({
 
 export default function CartScreen() {
   const { show: toast } = useToast()
+  // A aba não tem cabeçalho nativo: sem isso o título ficava embaixo da barra de status.
+  const insets = useSafeAreaInsets()
   const { items, groups, updateQuantity, clearCart, clearStore, total, itemCount, storeCount, storePromoDiscount } = useCartStore()
 
   const subtotal = total()
@@ -94,7 +98,7 @@ export default function CartScreen() {
 
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 12 }]} showsVerticalScrollIndicator={false}>
         {/* Cabeçalho: voltar + nº de lojas + limpar tudo */}
         <View style={styles.topRow}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
@@ -140,7 +144,9 @@ export default function CartScreen() {
                   <View key={`${item.product.id}-${item.variation?.id}`} style={[styles.itemRow, !isLast && styles.itemRowBorder]}>
                     <View style={styles.itemLeft}>
                       <View style={styles.itemIconWrap}>
-                        <Ionicons name="cube-outline" size={18} color={colors.textMuted} />
+                        {item.product.imageUrl
+                          ? <Image source={{ uri: item.product.imageUrl }} style={styles.itemFoto} resizeMode="contain" />
+                          : <Ionicons name="cube-outline" size={18} color={colors.textMuted} />}
                       </View>
                       <View style={styles.itemDetails}>
                         <Text style={styles.itemName} numberOfLines={2}>{item.product.name}</Text>
@@ -150,7 +156,7 @@ export default function CartScreen() {
                           <View style={styles.promoPill}>
                             <Ionicons name="pricetag" size={10} color="#15803D" />
                             <Text style={styles.promoPillText}>
-                              {pLabel}{pSaved > 0 ? ` · economize R$ ${pSaved.toFixed(2)}` : ''}
+                              {pLabel}{pSaved > 0 ? ` · economize ${brl(pSaved)}` : ''}
                             </Text>
                           </View>
                         )}
@@ -160,7 +166,7 @@ export default function CartScreen() {
                             <Text style={styles.lojaEntregaPillText}>Entrega pela loja</Text>
                           </View>
                         )}
-                        <Text style={styles.itemPrice}>R$ {lineTotal.toFixed(2)}</Text>
+                        <Text style={styles.itemPrice}>{brl(lineTotal)}</Text>
                       </View>
                     </View>
                     <QuantityStepper
@@ -175,12 +181,12 @@ export default function CartScreen() {
               {storePromoDiscount(g.storeId) > 0 && (
                 <View style={styles.storePromoRow}>
                   <Text style={styles.storePromoLabel}>🏷️ Promoções (Leve X Pague Y)</Text>
-                  <Text style={styles.storePromoValue}>− R$ {storePromoDiscount(g.storeId).toFixed(2)}</Text>
+                  <Text style={styles.storePromoValue}>− {brl(storePromoDiscount(g.storeId))}</Text>
                 </View>
               )}
               <View style={styles.storeSubtotalRow}>
                 <Text style={styles.storeSubtotalLabel}>Subtotal desta loja</Text>
-                <Text style={styles.storeSubtotalValue}>R$ {Math.max(0, storeSubtotal - storePromoDiscount(g.storeId)).toFixed(2)}</Text>
+                <Text style={styles.storeSubtotalValue}>{brl(Math.max(0, storeSubtotal - storePromoDiscount(g.storeId)))}</Text>
               </View>
             </View>
           )
@@ -190,12 +196,12 @@ export default function CartScreen() {
         <View style={styles.totalsCard}>
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>Subtotal geral</Text>
-            <Text style={styles.totalValue}>R$ {subtotal.toFixed(2)}</Text>
+            <Text style={styles.totalValue}>{brl(subtotal)}</Text>
           </View>
           {totalPromo > 0 && (
             <View style={styles.totalRow}>
               <Text style={[styles.totalLabel, { color: '#15803D', fontWeight: '700' }]}>Promoções</Text>
-              <Text style={[styles.totalValue, { color: '#15803D' }]}>− R$ {totalPromo.toFixed(2)}</Text>
+              <Text style={[styles.totalValue, { color: '#15803D' }]}>− {brl(totalPromo)}</Text>
             </View>
           )}
           <View style={styles.totalRow}>
@@ -217,7 +223,7 @@ export default function CartScreen() {
         <Relevo style={styles.cta} onPress={() => router.push('/checkout' as any)}>
           <View style={styles.ctaLeft}><View style={styles.ctaBadge}><Text style={styles.ctaBadgeText}>{count}</Text></View></View>
           <Text style={styles.ctaText}>Ir para o checkout</Text>
-          <Text style={styles.ctaPrice}>R$ {netTotal.toFixed(2)}</Text>
+          <Text style={styles.ctaPrice}>{brl(netTotal)}</Text>
         </Relevo>
       </View>
     </View>
@@ -250,7 +256,8 @@ const styles = StyleSheet.create({
   itemRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 12, gap: 12 },
   itemRowBorder: { borderBottomWidth: 1, borderBottomColor: '#F5EEE9' },
   itemLeft: { flexDirection: 'row', alignItems: 'center', flex: 1, gap: 12 },
-  itemIconWrap: { width: 42, height: 42, borderRadius: 10, backgroundColor: '#F5F0EC', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  itemIconWrap: { width: 48, height: 48, borderRadius: 10, backgroundColor: '#fff', borderWidth: 1, borderColor: '#F0E8E2', alignItems: 'center', justifyContent: 'center', flexShrink: 0, overflow: 'hidden' },
+  itemFoto: { width: '100%', height: '100%' },
   itemDetails: { flex: 1 },
   itemName: { fontSize: 14, fontWeight: '700', color: colors.text, lineHeight: 18 },
   itemVariation: { fontSize: 12, color: colors.textMuted, marginTop: 1 },

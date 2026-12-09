@@ -43,6 +43,11 @@ export async function setupNotificationTapHandler() {
       router.push('/meus-anuncios' as any)
       return
     }
+    // Conta de recebimento (Asaas) aprovada/recusada → configurações da loja.
+    if (data?.screen === 'store-settings') {
+      router.push('/(store-tabs)/store' as any)
+      return
+    }
     if (data?.orderId) router.push(`/order/${data.orderId}` as any)
   }
   try {

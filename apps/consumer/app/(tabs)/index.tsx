@@ -19,6 +19,7 @@ import { useLocationStore } from '../../src/stores/location.store'
 import { ProductRail } from '../../src/components/ProductRail'
 import { AdCarousel } from '../../src/components/AdCarousel'
 import { Relevo } from '../../src/components/Relevo'
+import { brl } from '../../src/utils/money'
 
 const SLOGAN = 'Entrega na sua casa'
 
@@ -533,7 +534,7 @@ function ProductCard({ product }: { product: FeedProduct }) {
         <Text style={styles.cardName} numberOfLines={2}>{product.name}</Text>
         <View style={styles.cardBottom}>
           <Text style={styles.cardPrice}>
-            {product.displayPrice != null ? `R$ ${Number(product.displayPrice).toFixed(2)}` : 'Ver preços'}
+            {product.displayPrice != null ? `${brl(Number(product.displayPrice))}` : 'Ver preços'}
           </Text>
           <View style={styles.addBtn}>
             <Ionicons name="add" size={17} color="#fff" />

@@ -202,24 +202,26 @@ export class PaymentsService {
   async createAsaasCardCheckout(
     paymentId: string, amount: number, orderId: string,
     opts?: { installments?: number; asaasSplit?: Array<{ walletId: string; fixedValue: number }> },
-  ): Promise<{ checkoutUrl: string }> {
+  ): Promise<{ checkoutUrl: string; splitFellBack: boolean }> {
     const orderUrl = `${this.webUrl()}/orders/${orderId}`
-    const checkout = await this.asaas.createCheckout({
-      value: amount,
-      orderId,
-      itemName: 'Pedido Tá Barato',
-      itemDescription: `Pedido #${orderId.slice(0, 8)}`,
-      installments: opts?.installments,
-      successUrl: orderUrl,
-      cancelUrl: `${orderUrl}?pagamento=cancelado`,
-      expiredUrl: `${orderUrl}?pagamento=expirado`,
-      split: opts?.asaasSplit,
-    })
+    const { result: checkout, splitFellBack } = await this.withSplitFallback(orderId, opts?.asaasSplit, (split) =>
+      this.asaas.createCheckout({
+        value: amount,
+        orderId,
+        itemName: 'Pedido Tá Barato',
+        itemDescription: `Pedido #${orderId.slice(0, 8)}`,
+        installments: opts?.installments,
+        successUrl: orderUrl,
+        cancelUrl: `${orderUrl}?pagamento=cancelado`,
+        expiredUrl: `${orderUrl}?pagamento=expirado`,
+        split,
+      }),
+    )
     await this.prisma.payment.update({
       where: { id: paymentId },
       data: { gatewayId: checkout.id, gateway: 'ASAAS' },
     })
-    return { checkoutUrl: checkout.link }
+    return { checkoutUrl: checkout.link, splitFellBack }
   }
 
   /**
@@ -264,10 +266,10 @@ export class PaymentsService {
     const customerId = opts.asaasCustomerId ?? await this.getOrCreateAsaasCustomer(opts.userId, {
       name: opts.payerName, email: payerEmail, cpf: opts.payerCpf, phone: opts.payerPhone,
     })
-    const charge = await this.asaas.createPixCharge({
-      customerId, value: amount, orderId, description: opts.description ?? `Pedido #${orderId.slice(0, 8)} — Tá Barato`,
-      split: opts.asaasSplit,
-    })
+    const description = opts.description ?? `Pedido #${orderId.slice(0, 8)} — Tá Barato`
+    const { result: charge, splitFellBack } = await this.withSplitFallback(orderId, opts.asaasSplit, (split) =>
+      this.asaas.createPixCharge({ customerId, value: amount, orderId, description, split }),
+    )
     const qr = await this.asaas.getPixQrCode(charge.id)
     const pixCode = qr.payload
     const pixQrBase64 = qr.encodedImage
@@ -285,7 +287,28 @@ export class PaymentsService {
         pixExpiresAt: new Date(Date.now() + PIX_EXPIRATION_MS),
       },
     })
-    return { gatewayId: charge.id, pixCode, pixQrBase64, splitFellBack: false }
+    return { gatewayId: charge.id, pixCode, pixQrBase64, splitFellBack }
+  }
+
+  /**
+   * Tenta a cobrança COM o repasse pra subconta da loja; se o Asaas recusar (HTTP 400 —
+   * ex.: subconta com cadastro/documentos pendentes), cobra sem repasse na conta da
+   * plataforma. O caller marca paidViaSplit=false e a parte da loja entra na Carteira
+   * dela na entrega. Uma recusa 400 não cria cobrança, então repetir não duplica.
+   */
+  private async withSplitFallback<T>(
+    orderId: string,
+    split: Array<{ walletId: string; fixedValue: number }> | undefined,
+    create: (split?: Array<{ walletId: string; fixedValue: number }>) => Promise<T>,
+  ): Promise<{ result: T; splitFellBack: boolean }> {
+    if (!split?.length) return { result: await create(undefined), splitFellBack: false }
+    try {
+      return { result: await create(split), splitFellBack: false }
+    } catch (err: any) {
+      if (err?.httpStatus !== 400) throw err
+      this.logger.warn(`Asaas recusou o repasse do pedido ${orderId.slice(0, 8)} (${err?.message}); cobrando sem repasse, a loja recebe pela Carteira.`)
+      return { result: await create(undefined), splitFellBack: true }
+    }
   }
 
   private async createAsaasCardPayment(

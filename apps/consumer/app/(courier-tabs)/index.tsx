@@ -17,6 +17,7 @@ import { useToast } from '../../src/components/Toast'
 import { Relevo } from '../../src/components/Relevo'
 import { relevo, LABIO_NEUTRO } from '../../src/theme/relevo'
 import { useAuthStore } from '../../src/stores/auth.store'
+import { brl } from '../../src/utils/money'
 
 const PRIMARY      = '#FF5500'
 const PRIMARY_LIGHT = '#FFF3EB'
@@ -863,7 +864,7 @@ function DeliveryCard({ delivery: d, advancing, onAdvance, onReturn }: {
       {/* Bottom row: fee + maps + action */}
       <View style={styles.deliveryActions}>
         <Text style={styles.deliveryTotal}>
-          R$ {Number(d.courierFee).toFixed(2)} <Text style={{ fontSize: 11, color: MUTED, fontWeight: '500' }}>ganho</Text>
+          {brl(Number(d.courierFee))} <Text style={{ fontSize: 11, color: MUTED, fontWeight: '500' }}>ganho</Text>
         </Text>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap', flexShrink: 1, justifyContent: 'flex-end' }}>
           {destLat !== null && destLng !== null && (
@@ -989,7 +990,7 @@ function NewDeliveryModal({
             <Badge
               icon="cash-outline"
               color={GREEN}
-              label={`R$ ${Number(delivery.courierFee).toFixed(2)}`}
+              label={`${brl(Number(delivery.courierFee))}`}
               caption="Seu ganho"
             />
             {distToStore !== null && (

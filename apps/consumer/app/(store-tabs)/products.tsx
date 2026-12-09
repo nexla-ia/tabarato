@@ -12,6 +12,7 @@ import { relevo, LABIO_NEUTRO } from '../../src/theme/relevo'
 import { Relevo } from '../../src/components/Relevo'
 import { useToast } from '../../src/components/Toast'
 import { fotosDoProduto, VisualizadorFotos, MAX_FOTOS_PRODUTO } from '../../src/components/FotosProduto'
+import { brl } from '../../src/utils/money'
 
 interface Category {
   id: string
@@ -158,7 +159,7 @@ function ProductCard({
         <View style={card.bottomRow}>
           <View>
             {product.basePrice != null && product.basePrice > 0 ? (
-              <Text style={card.price}>R$ {Number(product.basePrice).toFixed(2)}</Text>
+              <Text style={card.price}>{brl(Number(product.basePrice))}</Text>
             ) : (
               <Text style={[card.price, { color: '#9A8880', fontSize: 13 }]}>Ver variações</Text>
             )}
@@ -298,7 +299,9 @@ function ProductModal({
             setPendentes((p) => p.map((x) => (x.key === n.key ? { ...x, etapa: 'fundo' } : x)))
           }
           try {
-            const { data } = await api.post('/uploads/image/white-background', { imageUrl: url })
+            // Recorte na Bria + fundo branco + upload passam fácil dos 10 s padrão do
+            // client (o servidor espera a Bria até 45 s).
+            const { data } = await api.post('/uploads/image/white-background', { imageUrl: url }, { timeout: 60_000 })
             if (data?.url) url = data.url
           } catch {
             fundoFalhou = true // fica a foto original: nada se perde
@@ -860,7 +863,7 @@ function VariationsModal({
                           )}
                         </View>
                         <View style={varModal.varInfoRow}>
-                          <Text style={varModal.varPrice}>R$ {Number(v.price).toFixed(2)}</Text>
+                          <Text style={varModal.varPrice}>{brl(Number(v.price))}</Text>
                           {v.stock != null && (
                             <Text style={varModal.varStock}>{v.stock} un.</Text>
                           )}

@@ -122,6 +122,8 @@ export default function NotificationsScreen() {
     }
     if (n.data?.screen === 'meus-anuncios') {
       router.push('/meus-anuncios' as any)
+    } else if (n.data?.screen === 'store-settings') {
+      router.push('/(store-tabs)/store' as any)
     } else if (n.data?.orderId) {
       router.push(`/order/${n.data.orderId}`)
     }

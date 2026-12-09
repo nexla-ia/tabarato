@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFocusEffect } from 'expo-router'
 import { api } from '../../src/api/client'
 import { relevo, LABIO_NEUTRO } from '../../src/theme/relevo'
+import { brl } from '../../src/utils/money'
 
 const PRIMARY       = '#FF5500'
 const PRIMARY_LIGHT = '#FFF3EB'
@@ -169,7 +170,7 @@ export default function CourierHistoryScreen() {
             <View>
               <Text style={styles.walletLabel}>Saldo disponível</Text>
               <Text style={styles.walletValue}>
-                {walletBalance !== null ? `R$ ${Number(walletBalance).toFixed(2)}` : '—'}
+                {walletBalance !== null ? `${brl(Number(walletBalance))}` : '—'}
               </Text>
             </View>
           </View>
@@ -186,7 +187,7 @@ export default function CourierHistoryScreen() {
               <Ionicons name="cash-outline" size={18} color={GREEN} />
             </View>
             <Text style={[styles.statValue, { color: GREEN }]}>
-              R$ {totalEarned.toFixed(2)}
+              {brl(totalEarned)}
             </Text>
             <Text style={styles.statLabel}>No período</Text>
           </View>
@@ -273,7 +274,7 @@ function DeliveryHistoryCard({
           <Text style={styles.storeName} numberOfLines={1}>{d.order.store.name}</Text>
           <View style={[styles.feeBadge, isToday && styles.feeBadgeToday]}>
             <Text style={[styles.feeText, isToday && styles.feeTextToday]}>
-              + R$ {Number(d.courierFee).toFixed(2)}
+              + {brl(Number(d.courierFee))}
             </Text>
           </View>
         </View>

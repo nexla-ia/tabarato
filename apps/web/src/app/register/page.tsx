@@ -9,6 +9,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { formatPhone, onlyDigits } from '@/lib/masks'
 import { AuthBrandPanel } from '@/components/AuthBrandPanel'
 import { BibleOfferModal } from '@/components/BibleOfferModal'
+import { TERMOS_VERSAO } from '@/lib/legal'
 import styles from '../login/page.module.css'
 
 export default function RegisterPage() {
@@ -29,6 +30,7 @@ function RegisterForm() {
   const [showPass, setShowPass] = useState(false)
   const [phone, setPhone]       = useState('')
   const [referralCode, setReferralCode] = useState('')
+  const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [error, setError]       = useState('')
   const [loading, setLoading]   = useState(false)
   // Oferta da Bíblia de cortesia: aparece com a conta já criada, antes de entrar.
@@ -42,11 +44,13 @@ function RegisterForm() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
+    if (!acceptedTerms) { setError('Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.'); return }
     setError(''); setLoading(true)
     try {
       const { data } = await api.post('/auth/register', {
         name, email, password, phone: onlyDigits(phone) || undefined, role: 'CONSUMER',
         referralCode: referralCode.trim() || undefined,
+        acceptedTerms: true, termsVersion: TERMOS_VERSAO,
       })
       login(data.accessToken, data.user)
       setBibleOpen(true)
@@ -137,17 +141,26 @@ function RegisterForm() {
             </button>
           </div>
 
+          <label className={styles.legalNote} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', textAlign: 'left', cursor: 'pointer', marginTop: 16 }}>
+            <input
+              id="accept-terms"
+              type="checkbox"
+              checked={acceptedTerms}
+              onChange={e => setAcceptedTerms(e.target.checked)}
+              style={{ width: 18, height: 18, marginTop: 1, flexShrink: 0, accentColor: 'var(--orange, #FF5500)' }}
+            />
+            <span>
+              Li e aceito os{' '}
+              <Link href="/termos" target="_blank">Termos de Uso</Link> e a{' '}
+              <Link href="/privacidade" target="_blank">Política de Privacidade</Link>.
+            </span>
+          </label>
+
           {error && <div className={styles.error}>{error}</div>}
 
           <button className={styles.btn} type="submit" disabled={loading}>
             {loading ? 'Criando conta...' : 'Criar conta de cliente'}
           </button>
-
-          <p className={styles.legalNote}>
-            Ao criar a conta você concorda com os{' '}
-            <Link href="/termos">Termos de Uso</Link> e com a{' '}
-            <Link href="/privacidade">Política de Privacidade</Link>.
-          </p>
         </form>
 
         <p className={styles.footer}>

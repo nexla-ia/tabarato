@@ -8,6 +8,7 @@ import { colors } from '../../src/theme/colors'
 import { relevo, LABIO_NEUTRO } from '../../src/theme/relevo'
 import { Relevo } from '../../src/components/Relevo'
 import { useToast } from '../../src/components/Toast'
+import { brl } from '../../src/utils/money'
 
 type OrderStatus = 'PENDING' | 'CONFIRMED' | 'PREPARING' | 'READY' | 'PICKED_UP' | 'DELIVERED' | 'CANCELLED'
 
@@ -187,7 +188,7 @@ function OrderCard({ order, onAction, onPrint, flash, reannouncing }: {
             )}
           </View>
           <View style={card.headerRight}>
-            <Text style={card.total}>R$ {Number(order.total).toFixed(2)}</Text>
+            <Text style={card.total}>{brl(Number(order.total))}</Text>
             <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color="#9A8880" />
           </View>
         </TouchableOpacity>
@@ -207,26 +208,26 @@ function OrderCard({ order, onAction, onPrint, flash, reannouncing }: {
                 <View key={i} style={card.itemRow}>
                   <Text style={card.itemQty}>{item.qty}x</Text>
                   <Text style={card.itemName}>{item.name}</Text>
-                  <Text style={card.itemPrice}>R$ {(item.qty * item.price).toFixed(2)}</Text>
+                  <Text style={card.itemPrice}>{brl((item.qty * item.price))}</Text>
                 </View>
               ))}
               <View style={card.itemRow}>
                 <Text style={card.itemQty} />
                 <Text style={[card.itemName, { color: '#9A8880' }]}>{order.isPickup ? 'Retirada na loja' : order.isStoreDelivery ? 'Sua taxa de entrega' : 'Taxa de entrega'}</Text>
-                <Text style={[card.itemPrice, { color: '#9A8880' }]}>{order.isPickup ? 'sem taxa' : `R$ ${Number(order.deliveryFee).toFixed(2)}`}</Text>
+                <Text style={[card.itemPrice, { color: '#9A8880' }]}>{order.isPickup ? 'sem taxa' : `${brl(Number(order.deliveryFee))}`}</Text>
               </View>
               {order.installmentInterest > 0 && (
                 <View style={card.itemRow}>
                   <Text style={card.itemQty} />
                   <Text style={[card.itemName, { color: '#9A8880' }]}>Juros do parcelamento ({order.installments}x) · fica com você</Text>
-                  <Text style={[card.itemPrice, { color: '#9A8880' }]}>R$ {order.installmentInterest.toFixed(2)}</Text>
+                  <Text style={[card.itemPrice, { color: '#9A8880' }]}>{brl(order.installmentInterest)}</Text>
                 </View>
               )}
               {order.paymentFee > 0 && (
                 <View style={card.itemRow}>
                   <Text style={card.itemQty} />
                   <Text style={[card.itemName, { color: '#9A8880' }]}>Taxa do pagamento (descontada do repasse)</Text>
-                  <Text style={[card.itemPrice, { color: '#9A8880' }]}>−R$ {order.paymentFee.toFixed(2)}</Text>
+                  <Text style={[card.itemPrice, { color: '#9A8880' }]}>−{brl(order.paymentFee)}</Text>
                 </View>
               )}
             </View>

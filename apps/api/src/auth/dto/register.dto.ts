@@ -1,4 +1,4 @@
-import { IsEmail, IsEnum, IsOptional, IsString, MaxLength, MinLength } from 'class-validator'
+import { IsBoolean, IsEmail, IsEnum, IsOptional, IsString, MaxLength, MinLength } from 'class-validator'
 import { UserRole } from '@prisma/client'
 
 export class RegisterDto {
@@ -38,4 +38,15 @@ export class RegisterDto {
   @IsOptional()
   @MaxLength(20)
   referralCode?: string
+
+  // Aceite dos Termos de Uso e da Política de Privacidade (checkbox do cadastro).
+  // Opcional na validação para não quebrar app antigo; o app novo sempre manda.
+  @IsBoolean()
+  @IsOptional()
+  acceptedTerms?: boolean
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(20)
+  termsVersion?: string
 }

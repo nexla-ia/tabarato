@@ -8,9 +8,11 @@ import { formatPhone, onlyDigits, formatMoneyInput, moneyInputToNumber } from '@
 import { Spinner } from '@/components/Spinner'
 import styles from './page.module.css'
 import { useDialogs } from '@/components/Dialogs'
+import { PaymentOptionsCard } from './PaymentOptionsCard'
+import { AsaasVerification } from './AsaasVerification'
 
 interface MpStatus { enabled: boolean; connected: boolean; mpUserId: string | null }
-interface AsaasStatus { required: boolean; onboarded: boolean }
+interface AsaasStatus { required: boolean; onboarded: boolean; approved?: boolean }
 
 const DAY_LABELS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
 const DEFAULT_HOURS: DaySchedule[] = Array.from({ length: 7 }, () => ({ open: false, from: '08:00', to: '18:00' }))
@@ -248,11 +250,11 @@ export default function ConfigPage() {
   if (storeQ.isLoading) return <Spinner />
 
   const mpNeedsAttention = !!mpQ.data?.enabled && !mpQ.data?.connected
-  const asaasNeedsAttention = !!asaasQ.data?.required && !asaasQ.data?.onboarded
+  // Subconta criada mas não aprovada também pede atenção (faltam documentos).
+  const asaasNeedsAttention = !!asaasQ.data?.required && !(asaasQ.data?.onboarded && asaasQ.data?.approved)
   const lojaNeedsAttention = !logoUrl || !phone
   const horarioNeedsAttention = hours.every((d) => !d.open)
   const fotosNeedsAttention = !documentUrl
-  const pagamentosVisible = !!mpQ.data?.enabled || !!asaasQ.data?.required
   const TAB_NEEDS_ATTENTION: Record<Tab, boolean> = {
     loja: lojaNeedsAttention,
     horario: horarioNeedsAttention,
@@ -275,7 +277,7 @@ export default function ConfigPage() {
       </div>
 
       <div className={styles.tabs}>
-        {TABS.filter((t) => t.key !== 'pagamentos' || pagamentosVisible).map(({ key, label, Icon }) => (
+        {TABS.map(({ key, label, Icon }) => (
           <button
             key={key}
             type="button"
@@ -472,6 +474,8 @@ export default function ConfigPage() {
       </div>
       )}
 
+      {tab === 'pagamentos' && <PaymentOptionsCard store={storeQ.data} />}
+
       {/* Pagamentos — Asaas (split por subconta): a parte da loja cai direto na conta dela */}
       {tab === 'pagamentos' && asaasQ.data?.required && (
         <div className={styles.card}>
@@ -484,9 +488,8 @@ export default function ConfigPage() {
           </div>
 
           {asaasQ.data.onboarded ? (
-            <div className={styles.mpConnected}>
-              <span className={styles.mpBadgeOk}><Check size={14} /> Recebimentos configurados</span>
-            </div>
+            // Subconta criada ≠ aprovada: mostra a verificação (documentos do Asaas).
+            <AsaasVerification />
           ) : (
             <>
               {asaasMsg === 'ok' && <div className={styles.mpOkMsg}><Check size={15} /> Recebimentos configurados! Sua parte cai direto na sua conta.</div>}
