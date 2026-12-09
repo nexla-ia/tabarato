@@ -38,9 +38,15 @@ export class AsaasVerificationService implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit() {
     if (process.env.NODE_ENV === 'test') return
-    this.timer = setInterval(() => { void this.conferirPendentes() }, INTERVALO_MS)
+    // Nunca deixa a rotina derrubar a API (ex.: coluna faltando no banco).
+    const rodar = () => {
+      this.conferirPendentes().catch((err) =>
+        this.logger.error(`Conferência das subcontas falhou: ${err?.message ?? err}`),
+      )
+    }
+    this.timer = setInterval(rodar, INTERVALO_MS)
     this.timer.unref?.()
-    setTimeout(() => { void this.conferirPendentes() }, 60_000).unref?.()
+    setTimeout(rodar, 60_000).unref?.()
   }
 
   onModuleDestroy() {

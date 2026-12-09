@@ -4,6 +4,12 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
 import helmet from 'helmet'
 import { AppModule } from './app.module'
 
+// Rede de segurança: uma promise esquecida sem .catch (rotina de fundo, etc.) vai pro
+// log em vez de derrubar a API inteira.
+process.on('unhandledRejection', (reason: any) => {
+  console.error('[unhandledRejection]', reason?.stack ?? reason)
+})
+
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     // rawBody needed for MP webhook signature verification
