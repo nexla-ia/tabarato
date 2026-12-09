@@ -89,10 +89,10 @@ Marcar "Todas ou algumas funcionalidades estão restritas" e cadastrar as **3 co
 | Store owner | `demo.lojista@tabaratoapp.com.br` |
 | Courier | `demo.entregador@tabaratoapp.com.br` |
 
-Contas demo enxergam a loja "Mercado Demonstração" de qualquer lugar (sem a trava de região) e não movimentam dinheiro: pedido, anúncio, saque, conta Asaas, excluir conta e trocar senha ficam bloqueados. A loja demo não aparece para clientes reais.
+Contas demo enxergam a loja "Loja Demonstração" de qualquer lugar (sem a trava de região) e não movimentam dinheiro: pedido, anúncio, saque, conta Asaas, excluir conta e trocar senha ficam bloqueados. A loja demo não aparece para clientes reais.
 
 **Instruções (colar no campo, em inglês):**
-> Tá Barato is a regional marketplace: it only shows stores that deliver where the user is (currently Vilhena, Rondônia, Brazil). The demo accounts below skip the region check and show a demo store called "Mercado Demonstração", so the app can be reviewed from anywhere. Payments are disabled for demo accounts: at checkout the app shows a message instead of charging, so no real payment is created.
+> Tá Barato is a regional marketplace: it only shows stores that deliver where the user is (currently Vilhena, Rondônia, Brazil). The demo accounts below skip the region check and show a demo store called "Loja Demonstração", so the app can be reviewed from anywhere. Payments are disabled for demo accounts: at checkout the app shows a message instead of charging, so no real payment is created.
 > • Customer: browse products, add to cart, open checkout, manage addresses and profile.
 > • Store owner: store dashboard, products (add/edit with photos), orders and settings.
 > • Courier: go online (a persistent "Você está online" notification shows while location is shared), see deliveries and earnings.
