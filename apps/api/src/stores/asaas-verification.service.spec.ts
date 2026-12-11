@@ -53,6 +53,26 @@ describe('AsaasVerificationService', () => {
     await expect(svc.enviarDocumento('u1', 'g1', file)).rejects.toBeInstanceOf(BadRequestException)
   })
 
+  it('RG e selfie de subconta comum vão pelo login do Asaas, com o e-mail da subconta', async () => {
+    const descricao = 'Para enviar esse documento acesse nosso aplicativo ou utilize o link de onboarding.'
+    const { svc, asaas } = make({
+      store: { id: 'abcdef12-0000', user: { email: 'iracema@gmail.com' } },
+      asaas: { getAccountDocuments: jest.fn().mockResolvedValue({ rejectReasons: null, groups: [
+        { id: 'g1', type: 'IDENTIFICATION_SELFIE', status: 'NOT_SENT', title: 'Selfie', description: descricao, responsible: 'IRACEMA', onboardingUrl: null },
+        { id: 'g2', type: 'IDENTIFICATION', status: 'NOT_SENT', title: 'RG', description: descricao, responsible: 'IRACEMA', onboardingUrl: null },
+      ] }) },
+    })
+    const v = await svc.verificacao('u1')
+    for (const d of v.documents) {
+      expect(d.canUpload).toBe(false)
+      expect(d.onboardingUrl).toBe('https://www.asaas.com/login/auth')
+      expect(d.description).toContain('iracema+lojaabcdef12@gmail.com')
+    }
+    const file = { buffer: Buffer.from('x'), originalname: 'rg.pdf', mimetype: 'application/pdf' } as any
+    await expect(svc.enviarDocumento('u1', 'g2', file)).rejects.toBeInstanceOf(BadRequestException)
+    expect(asaas.uploadAccountDocument).not.toHaveBeenCalled()
+  })
+
   it('envia o arquivo ao Asaas com o tipo do grupo', async () => {
     const { svc, asaas } = make({
       asaas: { getAccountDocuments: jest.fn().mockResolvedValue({ rejectReasons: null, groups: [

@@ -15,6 +15,29 @@ const TIPOS_ACEITOS = new Set([
   'MINUTES_OF_ELECTION', 'POWER_OF_ATTORNEY', 'SOCIAL_CONTRACT',
 ])
 
+/** Login do Asaas: subconta comum (não BaaS) envia RG e selfie por lá, não pela API. */
+export const ASAAS_LOGIN_URL = 'https://www.asaas.com/login/auth'
+
+/**
+ * E-mail com que a subconta da loja é criada no Asaas. O Asaas exige e-mail único por
+ * subconta, então usamos o alias +loja<id> (cai na mesma caixa do lojista).
+ */
+export function emailDaSubconta(baseEmail: string, storeId: string): string {
+  const [local, domain] = baseEmail.split('@')
+  return domain ? `${local}+loja${storeId.slice(0, 8)}@${domain}` : baseEmail
+}
+
+/**
+ * O Asaas só aceita por API documentos de subconta BaaS (white label). Na subconta comum,
+ * RG e selfie são enviados pelo titular no app/site do Asaas — o grupo vem sem
+ * onboardingUrl, mas a descrição avisa ("acesse nosso aplicativo...") e o upload é recusado.
+ */
+function soPeloAsaas(g: { type: string; description: string | null; onboardingUrl: string | null }): boolean {
+  if (g.onboardingUrl) return false
+  if (g.type === 'IDENTIFICATION' || g.type === 'IDENTIFICATION_SELFIE') return true
+  return /aplicativo|link de onboarding/i.test(g.description ?? '')
+}
+
 /**
  * Verificação da subconta Asaas da loja (o "KYC" do split).
  *
@@ -109,7 +132,7 @@ export class AsaasVerificationService implements OnModuleInit, OnModuleDestroy {
   private async lojaComChave(userId: string) {
     const store = await this.prisma.store.findUnique({
       where: { userId },
-      select: { id: true, asaasApiKey: true, asaasWalletId: true },
+      select: { id: true, asaasApiKey: true, asaasWalletId: true, user: { select: { email: true } } },
     })
     if (!store) throw new NotFoundException('Store not found')
     const key = store.asaasApiKey ? this.crypto.decrypt(store.asaasApiKey) : null
@@ -145,11 +168,24 @@ export class AsaasVerificationService implements OnModuleInit, OnModuleDestroy {
       documentosIndisponiveis,
       documents: (documentos?.groups ?? [])
         .filter((g) => g.status !== 'IGNORED')
-        .map((g) => ({
-          ...g,
+        .map((g) => {
+          if (soPeloAsaas(g)) {
+            // O app/web já abrem `onboardingUrl` no botão "Fazer verificação": aponta pro
+            // login do Asaas e explica com qual e-mail entrar.
+            const email = store.user?.email ? emailDaSubconta(store.user.email, store.id) : null
+            return {
+              ...g,
+              onboardingUrl: ASAAS_LOGIN_URL,
+              description:
+                'O Asaas pede este documento no app ou no site dele. Toque em "Fazer verificação" e entre com o e-mail ' +
+                (email ? `${email} ` : 'da sua conta de recebimento ') +
+                '(com o "+loja..." mesmo). Ainda não tem senha? Toque em "Esqueci minha senha" e crie uma pelo e-mail que vai chegar.',
+              canUpload: false,
+            }
+          }
           // Com link: só pelo Asaas. Sem link: envio de arquivo pelo app.
-          canUpload: !g.onboardingUrl && TIPOS_ACEITOS.has(g.type) && g.status !== 'APPROVED',
-        })),
+          return { ...g, canUpload: !g.onboardingUrl && TIPOS_ACEITOS.has(g.type) && g.status !== 'APPROVED' }
+        }),
     }
   }
 
@@ -161,6 +197,9 @@ export class AsaasVerificationService implements OnModuleInit, OnModuleDestroy {
     const { groups } = await this.asaas.getAccountDocuments(key)
     const grupo = groups.find((g) => g.id === groupId)
     if (!grupo) throw new NotFoundException('Esse documento não está mais pendente. Atualize a tela.')
+    if (soPeloAsaas(grupo)) {
+      throw new BadRequestException('O Asaas pede este documento no app ou no site dele. Atualize a tela e toque em "Fazer verificação".')
+    }
     if (grupo.onboardingUrl) {
       throw new BadRequestException('Este documento é enviado pela página de verificação do Asaas. Toque em "Fazer verificação".')
     }

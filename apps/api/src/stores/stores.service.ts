@@ -4,6 +4,7 @@ import { WalletService, hideReversedWithdrawals } from '../wallet/wallet.service
 import { MpOauthService } from '../payments/mp-oauth.service'
 import { AsaasService } from '../payments/asaas.service'
 import { CryptoService } from '../common/crypto.service'
+import { emailDaSubconta } from './asaas-verification.service'
 import { AsaasOnboardDto } from './dto/asaas-onboard.dto'
 import { CreateStoreDto } from './dto/create-store.dto'
 import { UpdateStoreDto } from './dto/update-store.dto'
@@ -515,8 +516,7 @@ export class StoresService {
     // O Asaas exige e-mail ÚNICO por subconta. Como o e-mail do lojista pode já estar
     // em uso (conta-mãe, outra loja, tentativa anterior), usa um alias +loja<id> —
     // continua caindo na caixa dele, mas é distinto no Asaas.
-    const [local, domain] = baseEmail.split('@')
-    const email = domain ? `${local}+loja${store.id.slice(0, 8)}@${domain}` : baseEmail
+    const email = emailDaSubconta(baseEmail, store.id)
 
     try {
       const acc = await this.asaas.createAccount({
