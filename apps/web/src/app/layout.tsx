@@ -1,18 +1,20 @@
 import type { Metadata } from 'next'
-import { DM_Sans, Bricolage_Grotesque } from 'next/font/google'
+import localFont from 'next/font/local'
 import './globals.css'
 import { Providers } from './providers'
 
-const dmSans = DM_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
+// Fontes guardadas no repositório (variáveis, subset latin): o build não depende do
+// Google Fonts, que já derrubou o deploy duas vezes. Origem: @fontsource-variable.
+const dmSans = localFont({
+  src: './fonts/dm-sans-latin-wght-normal.woff2',
+  weight: '100 1000',
   variable: '--font-dm-sans',
   display: 'swap',
 })
 
-const display = Bricolage_Grotesque({
-  subsets: ['latin'],
-  weight: ['600', '700', '800'],
+const display = localFont({
+  src: './fonts/bricolage-grotesque-latin-wght-normal.woff2',
+  weight: '200 800',
   variable: '--font-display',
   display: 'swap',
 })
