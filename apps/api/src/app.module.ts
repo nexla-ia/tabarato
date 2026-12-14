@@ -24,6 +24,7 @@ import { LoyaltyModule } from './loyalty/loyalty.module'
 import { AdsModule } from './ads/ads.module'
 import { PlatformSettingsModule } from './settings/platform-settings.module'
 import { CryptoModule } from './common/crypto.service'
+import { VersionController } from './version.controller'
 
 @Module({
   imports: [
@@ -52,6 +53,7 @@ import { CryptoModule } from './common/crypto.service'
     LoyaltyModule,
     AdsModule,
   ],
+  controllers: [VersionController],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_INTERCEPTOR, useClass: DemoInterceptor },
