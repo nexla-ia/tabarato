@@ -168,16 +168,34 @@ describe('StoresService — split (subconta Asaas)', () => {
     const { svc, prisma, asaas, crypto } = makeService({
       asaas: { createAccount: jest.fn().mockResolvedValue({ id: 'acc1', walletId: 'wal1', apiKey: 'RAWKEY' }) },
     })
-    prisma.store.findUnique.mockResolvedValue({ id: 's1', cnpj: '11222333000144', name: 'Loja', phone: '6699999', address: 'Rua X', asaasWalletId: null, user: { email: 'a@b.c' } })
+    prisma.store.findUnique.mockResolvedValue({ id: 's1', status: 'APPROVED', cnpj: '11222333000144', name: 'Loja', phone: '6699999', address: 'Rua X', asaasWalletId: null, user: { email: 'a@b.c' } })
     prisma.store.update = jest.fn().mockResolvedValue({})
 
-    await svc.createAsaasAccount('u1', { postalCode: '76980000', addressNumber: '10', province: 'Centro', incomeValue: 5000 } as any)
+    await svc.createAsaasAccount('u1', { postalCode: '76980000', addressNumber: '10', province: 'Centro', incomeValue: 5000, mandateAccepted: true, termsVersion: '2026-12-21' } as any)
 
     expect(asaas.createAccount).toHaveBeenCalledWith(expect.objectContaining({ cpfCnpj: '11222333000144', email: expect.stringContaining('+loja'), name: 'Loja' }))
     expect(crypto.encrypt).toHaveBeenCalledWith('RAWKEY')
     expect(prisma.store.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ asaasWalletId: 'wal1', asaasApiKey: 'enc:RAWKEY', asaasOnboarded: true }) }),
+      expect.objectContaining({ data: expect.objectContaining({ asaasWalletId: 'wal1', asaasApiKey: 'enc:RAWKEY', asaasOnboarded: true, termsVersion: '2026-12-21' }) }),
     )
+  })
+
+  it('loja ainda em análise não abre subconta (o Asaas cobra por subconta criada)', async () => {
+    const { svc, prisma, asaas } = makeService({ asaas: { createAccount: jest.fn() } })
+    prisma.store.findUnique.mockResolvedValue({ id: 's1', status: 'PENDING', cnpj: '1', phone: '6', asaasWalletId: null, user: { email: 'a@b.c' } })
+    await expect(svc.createAsaasAccount('u1', { postalCode: '1', addressNumber: '1', province: 'C', incomeValue: 1 } as any)).rejects.toThrow(/em análise/)
+    expect(asaas.createAccount).not.toHaveBeenCalled()
+  })
+
+  it('chave PIX CPF/CNPJ de terceiro é recusada; a do lojista passa', async () => {
+    const { svc, prisma } = makeService()
+    prisma.store.findUnique.mockResolvedValue({ id: 's1', cnpj: '11.222.333/0001-44', pixKeyType: null })
+    prisma.user = { findUnique: jest.fn().mockResolvedValue({ cpf: '12345678900' }) }
+    prisma.store.update = jest.fn().mockResolvedValue({})
+    await expect(svc.updatePixKey('u1', '99999999999', 'CPF')).rejects.toThrow(/titular/)
+    await expect(svc.updatePixKey('u1', '123.456.789-00', 'CPF')).resolves.toEqual(expect.objectContaining({ pixKeyType: 'CPF' }))
+    await expect(svc.updatePixKey('u1', '11222333000144', 'CNPJ')).resolves.toBeTruthy()
+    await expect(svc.updatePixKey('u1', 'loja@x.com', 'EMAIL')).resolves.toBeTruthy()
   })
 })
 

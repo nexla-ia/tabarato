@@ -22,6 +22,7 @@ import { Relevo } from '../src/components/Relevo'
 import { relevo, LABIO_LARANJA, LABIO_NEUTRO } from '../src/theme/relevo'
 import { CardTerms, DEFAULT_CARD_TERMS, installmentPlan, maxInstallmentsFor } from '../src/utils/parcelas'
 import { brl } from '../src/utils/money'
+import { AvisoAsaas } from '../src/components/SeloAsaas'
 
 const PRIMARY = '#FF5500'
 const PRIMARY_LIGHT = '#FFF0EB'
@@ -1169,6 +1170,12 @@ export default function CheckoutScreen() {
                 Na página do Asaas, escolha {instCount}x.
               </Text>
             )}
+          </View>
+        )}
+
+        {(asaasPix || cardCheckout) && (
+          <View style={{ marginTop: 14 }}>
+            <AvisoAsaas texto="Pagamento processado pelo Asaas, instituição de pagamento autorizada pelo Banco Central." suporte />
           </View>
         )}
 

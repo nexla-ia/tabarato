@@ -129,13 +129,13 @@ export function PaymentOptions({
           <View key={l.key} style={s.simLine}>
             <View style={{ flex: 1 }}>
               <Text style={s.simLineTitle}>{l.titulo}</Text>
-              <Text style={s.simLineFee}>Taxa {l.taxa}{l.r.fee > 0 ? ` = ${brl(l.r.fee)}` : ''}</Text>
+              <Text style={s.simLineFee}>Taxa do Asaas {l.taxa}{l.r.fee > 0 ? ` = ${brl(l.r.fee)}` : ''}</Text>
             </View>
             <Text style={s.simLineValue}>{brl(l.r.receives)}</Text>
           </View>
         ))}
         <Text style={s.simFoot}>
-          Valores sobre o preço dos produtos, sem frete nem cupom. O valor exato de cada pedido aparece na sua Carteira.
+          Valores sobre o preço dos produtos, sem frete nem cupom. A taxa do pagamento é do Asaas, que processa a venda; o Tá Barato fica só com a comissão. O valor exato de cada pedido aparece na sua Carteira.
         </Text>
       </View>
     </View>

@@ -113,7 +113,8 @@ export default function StoreDashboard() {
       setLogoUrl(data.logoUrl ?? null)
       // Loja "nova" (recém-aprovada) = sem logo e sem fotos → sugere configurar.
       setNeedsSetup(!data.logoUrl && !(data.photos?.length))
-      setTermsPending(!data.termsAcceptedAt || data.termsVersion !== STORE_TERMS_VERSION)
+      // `<` (versões são datas AAAA-MM-DD): aceite de versão mais nova, feito na web, não volta a pedir.
+      setTermsPending(!data.termsAcceptedAt || !data.termsVersion || data.termsVersion < STORE_TERMS_VERSION)
       return data.id as string
     } catch {
       return null

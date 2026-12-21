@@ -508,6 +508,11 @@ export class StoresService {
     })
     if (!store) throw new NotFoundException('Store not found')
     if (store.asaasWalletId) return { onboarded: true } // já tem subconta
+    // O Asaas cobra R$ 12,90 por subconta criada, mesmo se a loja desistir ou for
+    // reprovada depois — só abre para loja já aprovada pelo admin.
+    if (store.status !== 'APPROVED') {
+      throw new BadRequestException('Sua loja ainda está em análise. Assim que for aprovada, você configura os recebimentos.')
+    }
 
     const baseEmail = store.user?.email
     if (!baseEmail) throw new BadRequestException('E-mail da loja não encontrado.')
@@ -539,6 +544,11 @@ export class StoresService {
           asaasWalletId: acc.walletId,
           asaasApiKey: this.crypto.encrypt(acc.apiKey),
           asaasOnboarded: true,
+          // Prova do mandato: quando e qual versão dos Termos do Lojista (com a cláusula
+          // do Asaas) estava aceita ao abrir a subconta.
+          ...(dto.mandateAccepted && dto.termsVersion
+            ? { termsAcceptedAt: new Date(), termsVersion: dto.termsVersion }
+            : {}),
         },
       })
       this.logger.log(`Loja ${store.id.slice(0, 8)} criou subconta Asaas ${acc.id}`)
@@ -561,6 +571,16 @@ export class StoresService {
     const VALID_TYPES = ['CPF', 'CNPJ', 'EMAIL', 'PHONE', 'EVP']
     const type = pixKeyType ? pixKeyType.toUpperCase().trim() : undefined
     if (type && !VALID_TYPES.includes(type)) throw new BadRequestException('Tipo de chave PIX inválido.')
+    // BaaS: o saque só pode ir para conta do PRÓPRIO lojista. Chave CPF/CNPJ dá pra
+    // conferir aqui; e-mail/telefone/aleatória o Asaas confere na hora do saque.
+    if (type === 'CPF' || type === 'CNPJ') {
+      const dig = (v?: string | null) => String(v ?? '').replace(/\D/g, '')
+      const owner = await this.prisma.user.findUnique({ where: { id: userId }, select: { cpf: true } })
+      const permitidos = [dig(store.cnpj), dig(owner?.cpf)].filter(Boolean)
+      if (!permitidos.includes(dig(key))) {
+        throw new BadRequestException('A chave PIX precisa estar no CNPJ da loja ou no seu CPF — o saque só vai para conta do titular.')
+      }
+    }
     await this.prisma.store.update({
       where: { id: store.id },
       data: { pixKey: key, ...(type ? { pixKeyType: type } : {}) },

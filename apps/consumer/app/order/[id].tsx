@@ -17,6 +17,7 @@ import { useToast } from '../../src/components/Toast'
 import { Relevo } from '../../src/components/Relevo'
 import { relevo } from '../../src/theme/relevo'
 import { brl } from '../../src/utils/money'
+import { AvisoAsaas } from '../../src/components/SeloAsaas'
 
 const PRIMARY    = '#FF5500'
 const SUCCESS    = '#059669'
@@ -448,6 +449,9 @@ function PixPayment({ payment, orderId, onPaid }: {
           </View>
         )}
       </View>
+      <View style={{ marginTop: 10 }}>
+        <AvisoAsaas texto="Pagamento PIX processado pelo Asaas, instituição de pagamento autorizada pelo Banco Central." suporte />
+      </View>
     </View>
   )
 }
@@ -485,6 +489,9 @@ function CardCheckoutPending({ orderId, onPaid }: { orderId: string; onPaid: () 
               </>
           }
         </Relevo>
+      </View>
+      <View style={{ marginTop: 10 }}>
+        <AvisoAsaas texto="Pagamento com cartão processado pelo Asaas, instituição de pagamento autorizada pelo Banco Central." suporte />
       </View>
     </View>
   )

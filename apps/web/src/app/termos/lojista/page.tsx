@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { LegalPage, Callout, LegalTable } from '@/components/LegalPage'
 import { EMPRESA, TERMOS_LOJISTA_VERSAO, brl, buscarPrecos, pendente } from '@/lib/legal'
+import { ASAAS_SUPORTE, SeloAsaas } from '@/components/SeloAsaas'
 
 export const metadata: Metadata = {
   title: 'Termos do Lojista — Tá Barato',
@@ -46,8 +47,9 @@ export default async function TermosLojistaPage() {
       <h2>1. O papel de cada um</h2>
       <p>
         <strong>Quem vende é a loja.</strong> Ela escolhe o que anunciar, escreve a descrição,
-        define o preço, controla o estoque e prepara o pedido. A plataforma oferece a vitrine,
-        processa o pagamento, organiza a entrega e repassa o valor devido.
+        define o preço, controla o estoque e prepara o pedido. A plataforma oferece a vitrine e
+        organiza a entrega, e integra ao app os serviços de pagamento prestados pelo{' '}
+        <strong>Asaas</strong> (seção 6).
       </p>
       <Callout>
         <p>
@@ -140,7 +142,7 @@ export default async function TermosLojistaPage() {
           ['− Promoção "Leve X, pague Y"', 'Descontado (a oferta é dela)'],
           [`− Comissão de ${precos.platformCommissionPct}%`, 'Descontada'],
           ['− Taxa de entrega, só em cupom de frete grátis', 'Descontada (a loja absorve o frete que ofereceu)'],
-          ['− Taxa do meio de pagamento (cartão ou PIX)', 'Descontada (ver tabela abaixo)'],
+          ['− Taxa do Asaas pelo pagamento (cartão ou PIX)', 'Descontada (ver tabela abaixo)'],
           ['+ Juros pago pelo cliente no parcelado', 'Somado (fica com a loja)'],
           ['Desconto de pontos de fidelidade', 'NÃO desconta — quem banca é a plataforma'],
         ]}
@@ -152,13 +154,15 @@ export default async function TermosLojistaPage() {
           remuneração do entregador é paga pela plataforma.
         </p>
       </Callout>
-      <h3>Taxa do meio de pagamento</h3>
+      <h3>Taxa do Asaas pelo pagamento</h3>
       <p>
-        A taxa cobrada pela instituição de pagamento em cada venda é <strong>da loja</strong> e sai
-        do repasse dela — não da comissão. Os valores vigentes são:
+        A taxa cobrada pelo <strong>Asaas</strong>, instituição de pagamento que processa a venda, é{' '}
+        <strong>da loja</strong> e sai da parte dela — não da comissão. O Tá Barato não cobra taxa
+        financeira própria: a comissão acima é a remuneração pela plataforma. Os valores vigentes
+        são:
       </p>
       <LegalTable
-        head={['Forma de pagamento', 'Taxa descontada da loja']}
+        head={['Forma de pagamento', 'Taxa do Asaas descontada da loja']}
         rows={[
           ['Cartão de crédito à vista', `${pct(taxas.cardPct1x)} + ${brl(taxas.cardFixed)}`],
           ['Cartão de crédito de 2 a 6 parcelas', `${pct(taxas.cardPct2to6)} + ${brl(taxas.cardFixed)}`],
@@ -177,8 +181,7 @@ export default async function TermosLojistaPage() {
         {taxas.freeInstallments >= taxas.maxInstallments
           ? ' Todas as parcelas são sem juros.'
           : ` Até ${taxas.freeInstallments}x é sem juros; acima disso o cliente paga juros de ${pct(taxas.interestMonthlyPct)} ao mês, e esse juros é somado ao repasse da loja para cobrir a taxa maior do parcelado.`}
-        {' '}Em venda parcelada, a instituição de pagamento libera o dinheiro mês a mês, conforme as
-        parcelas vencem.
+        {' '}Em venda parcelada, o Asaas libera o dinheiro mês a mês, conforme as parcelas vencem.
       </p>
       {!aoVivo && (
         <Callout>
@@ -194,36 +197,109 @@ export default async function TermosLojistaPage() {
         penalidade e sem perder o saldo já acumulado.
       </p>
 
-      <h2>6. Repasse</h2>
+      <h2>6. Serviços financeiros (Asaas)</h2>
+      <div style={{ margin: '4px 0 12px' }}>
+        <SeloAsaas largura={150} />
+      </div>
       <p>
-        O cliente paga à plataforma, não à loja. O valor da loja é creditado na{' '}
-        <strong>carteira dela dentro do Tá Barato</strong>, e de lá é sacado por PIX.
+        Os serviços financeiros e de pagamentos disponibilizados por meio da presente plataforma,
+        incluindo abertura e manutenção de conta de pagamento, processamento de transações, emissão
+        de boletos, transferências, pagamentos e demais movimentações de valores, são prestados pelo{' '}
+        <strong>ASAAS GESTÃO FINANCEIRA INSTITUIÇÃO DE PAGAMENTOS S.A.</strong>, instituição de
+        pagamento autorizada a funcionar pelo Banco Central do Brasil.
+      </p>
+      <p>
+        A {razao} atua exclusivamente como integradora tecnológica e distribuidora da experiência do
+        produto, não sendo instituição financeira ou de pagamento, nem realizando intermediação
+        financeira em nome próprio.
+      </p>
+      <p>
+        O lojista declara ciência de que o relacionamento financeiro/de pagamentos e a
+        responsabilidade regulatória pelos serviços acima descritos são do ASAAS GESTÃO FINANCEIRA
+        S.A., nos termos da regulamentação vigente.
+      </p>
+      <h3>Conta de pagamento da loja</h3>
+      <p>
+        Para receber, cada loja tem a sua própria <strong>conta de pagamento no Asaas</strong>, em
+        nome do titular da loja (CNPJ ou CPF informado no cadastro). A conta é aberta pelo painel do
+        Tá Barato, em <strong>Recebimentos</strong>, com os dados da loja.
       </p>
       <ul>
         <li>
-          <strong>Quando credita:</strong> no momento em que o pedido é <strong>concluído</strong> —
-          entrega confirmada pelo entregador, ou retirada confirmada pela loja. Não credita no
-          pagamento, e não credita em pedido cancelado.
+          A verificação de identidade — documentos e prova de vida (selfie) — é feita pelo Asaas, em
+          página do próprio Asaas aberta a partir do painel. Aprovar ou recusar a conta é decisão do
+          Asaas, responsável pela prevenção à fraude e à lavagem de dinheiro.
+        </li>
+        <li>A loja só recebe pedidos depois que o Asaas aprova a conta dela.</li>
+      </ul>
+      <h3>Mandato eletrônico</h3>
+      <Callout>
+        <p>
+          Ao configurar os recebimentos, o titular da loja <strong>outorga ao Tá Barato, de forma
+          expressa e eletrônica, mandato</strong> para, em nome dele e somente para a operação da loja
+          na plataforma:
+        </p>
+        <ol>
+          <li>solicitar ao Asaas a abertura da conta de pagamento da loja, com os dados do cadastro;</li>
+          <li>consultar a situação da conta, os documentos pendentes, o saldo e o extrato;</li>
+          <li>direcionar para essa conta, por divisão automática do pagamento (split), a parte da loja em cada venda;</li>
+          <li>
+            transferir o saldo, quando a loja pedir o saque no painel, <strong>somente para conta ou
+            chave PIX de titularidade da própria loja</strong>.
+          </li>
+        </ol>
+        <p>
+          O mandato não autoriza o Tá Barato a movimentar o saldo da loja para si ou para terceiros.
+          Vale enquanto a loja estiver ativa na plataforma e termina com o encerramento (seção 15).
+          O aceite fica registrado com data e versão deste documento.
+        </p>
+      </Callout>
+      <h3>Suporte</h3>
+      <p>
+        Dúvidas sobre a conta de pagamento, saldo, transferências ou verificação podem ser tratadas
+        diretamente com o Asaas: <strong>{ASAAS_SUPORTE.telefone}</strong> (ligação, para pessoa
+        jurídica, e mensagens) ou{' '}
+        <a href={`mailto:${ASAAS_SUPORTE.email}`}>{ASAAS_SUPORTE.email}</a>. Dúvidas sobre pedidos e
+        sobre a plataforma: {email}.
+      </p>
+
+      <h2>7. Repasse</h2>
+      <p>
+        O pagamento do cliente é processado pelo Asaas e <strong>dividido automaticamente</strong> no
+        momento em que é confirmado: a parte da loja vai direto para a conta de pagamento dela no
+        Asaas, e a comissão e a taxa de entrega ficam com a plataforma. O dinheiro da loja não passa
+        pela conta do Tá Barato.
+      </p>
+      <ul>
+        <li>
+          <strong>Quando fica disponível:</strong> no PIX, assim que o pagamento é confirmado; no
+          cartão, no prazo de recebimento do Asaas — e, no parcelado, mês a mês.
         </li>
         <li>
-          <strong>Pedido não pago não gera crédito.</strong> Se o pagamento não foi confirmado,
-          nada é creditado ainda que o pedido tenha sido entregue.
+          <strong>Pedido cancelado:</strong> se o cliente for estornado, a parte da loja naquele
+          pedido volta junto no estorno.
         </li>
         <li>
-          Cada crédito aparece no extrato da carteira identificado pelo número do pedido, e o
-          extrato pode ser consultado e exportado a qualquer momento no painel.
+          <strong>Exceção:</strong> se, por falha técnica, uma venda não puder ser dividida na hora,
+          a parte da loja é creditada na carteira dela no Tá Barato quando o pedido for concluído, e
+          sacada do mesmo jeito.
+        </li>
+        <li>
+          Cada valor aparece no extrato da carteira identificado pelo número do pedido, e o extrato
+          pode ser consultado a qualquer momento no painel.
         </li>
       </ul>
 
-      <h2>7. Saque</h2>
+      <h2>8. Saque</h2>
       <ul>
         <li>
-          O saque é feito pela loja, quando ela quiser, pelo valor que quiser até o saldo
-          disponível. <strong>Não há valor mínimo e não cobramos taxa de saque.</strong>
+          O saque é pedido pela loja, quando ela quiser, pelo valor que quiser até o saldo
+          disponível. <strong>O Tá Barato não cobra taxa de saque.</strong>
         </li>
         <li>
-          É preciso ter uma <strong>chave PIX cadastrada</strong> no painel. O PIX é enviado para
-          essa chave, e só para ela — não enviamos repasse para conta de terceiro.
+          O PIX é enviado para a <strong>chave cadastrada no painel</strong>, que precisa estar em
+          nome do titular da loja — <strong>CNPJ da loja ou CPF do responsável</strong>. Saque para
+          conta de terceiro é recusado.
         </li>
         <li>
           Pedido o saque, o valor sai do saldo na hora e o PIX é enviado em seguida, normalmente em
@@ -231,15 +307,11 @@ export default async function TermosLojistaPage() {
         </li>
         <li>
           <strong>Se o envio falhar, o valor volta para o saldo</strong> e o saque aparece como não
-          concluído, com o motivo. Nenhum valor fica retido por falha nossa ou da operadora.
-        </li>
-        <li>
-          Chave PIX errada ou de titularidade diferente pode fazer o PIX ser rejeitado ou cair na
-          conta errada. Conferir a chave é responsabilidade da loja.
+          concluído, com o motivo.
         </li>
       </ul>
 
-      <h2>8. Cancelamento e estorno</h2>
+      <h2>9. Cancelamento e estorno</h2>
       <ul>
         <li>
           O cliente pode cancelar enquanto o pedido não entrou em preparo. Depois disso, o
@@ -250,16 +322,15 @@ export default async function TermosLojistaPage() {
           frequente por falta de estoque é tratado como descumprimento destas regras.
         </li>
         <li>
-          Todo cancelamento devolve o dinheiro ao cliente. Como o crédito da loja só acontece na
-          conclusão do pedido, <strong>cancelamento não gera cobrança retroativa</strong> contra a
-          loja.
+          Todo cancelamento devolve o dinheiro ao cliente. A parte da loja naquele pedido volta junto
+          no estorno — a loja não paga nada além do que recebeu pelo pedido cancelado.
         </li>
         <li>
           O estoque e os benefícios usados no pedido (cupom e pontos) voltam automaticamente.
         </li>
       </ul>
 
-      <h2>9. Contestação de pagamento</h2>
+      <h2>10. Contestação de pagamento</h2>
       <Callout>
         <p>
           <strong>Cláusula pendente de definição jurídica.</strong> Quando um pagamento em cartão é
@@ -275,7 +346,7 @@ export default async function TermosLojistaPage() {
         registro do atendimento.
       </p>
 
-      <h2>10. Avaliações</h2>
+      <h2>11. Avaliações</h2>
       <p>
         Clientes avaliam a loja depois de receber o pedido, com nota, comentário e fotos. As
         avaliações são públicas, ficam visíveis no painel da loja e entram na nota média exibida no
@@ -287,7 +358,7 @@ export default async function TermosLojistaPage() {
         conteúdo claramente falso pode ser removida mediante denúncia.
       </p>
 
-      <h2>11. Dados dos clientes</h2>
+      <h2>12. Dados dos clientes</h2>
       <p>
         Para atender o pedido, a loja recebe nome, telefone e endereço do cliente. Esses dados são
         confiados para aquela finalidade e nada além dela.
@@ -308,7 +379,7 @@ export default async function TermosLojistaPage() {
         envolva dados de clientes recebidos pela plataforma deve ser comunicado pelo {email}.
       </p>
 
-      <h2>12. Comunicação</h2>
+      <h2>13. Comunicação</h2>
       <p>
         A conversa com o cliente acontece no chat do pedido. Direcionar o cliente para fechar por
         fora — PIX direto para a loja, venda por aplicativo de mensagem, dinheiro na entrega — é
@@ -316,7 +387,7 @@ export default async function TermosLojistaPage() {
         sanções desta seção.
       </p>
 
-      <h2>13. Sanções</h2>
+      <h2>14. Sanções</h2>
       <p>
         Conforme a gravidade e a reincidência, a plataforma pode advertir, remover anúncio,
         restringir funcionalidade, suspender temporariamente ou encerrar a loja.
@@ -329,14 +400,15 @@ export default async function TermosLojistaPage() {
         </p>
       </Callout>
 
-      <h2>14. Encerramento</h2>
+      <h2>15. Encerramento</h2>
       <p>
         A loja pode encerrar a operação quando quiser, solicitando pelo {email}. Pedidos já pagos
         e em andamento precisam ser concluídos ou cancelados com estorno antes do encerramento, e o
-        saldo remanescente deve ser sacado para a chave PIX cadastrada.
+        saldo remanescente deve ser sacado para a chave PIX cadastrada. O encerramento da conta de
+        pagamento segue as regras do Asaas.
       </p>
 
-      <h2>15. Alterações deste anexo</h2>
+      <h2>16. Alterações deste anexo</h2>
       <p>
         Este documento pode ser alterado para refletir mudanças no serviço ou na lei. A versão
         vigente fica sempre nesta página, com data e número de versão no topo. Mudanças relevantes
@@ -345,7 +417,7 @@ export default async function TermosLojistaPage() {
         versão foi aceita e quando.
       </p>
 
-      <h2>16. Lei aplicável e foro</h2>
+      <h2>17. Lei aplicável e foro</h2>
       <p>
         Aplica-se a lei brasileira. Para as questões entre a loja e a plataforma — relação entre
         empresas, não de consumo — fica eleito o foro de {EMPRESA.cidadeForo} — {EMPRESA.ufForo}.

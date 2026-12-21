@@ -41,6 +41,11 @@ function startOfBusinessDay(): Date {
   return new Date(local.getTime() - BUSINESS_TZ_OFFSET_MS)
 }
 
+function soDigitos(v: unknown): string | null {
+  const d = String(v ?? '').replace(/\D/g, '')
+  return d || null
+}
+
 @Injectable()
 export class CouriersService {
   private readonly logger = new Logger(CouriersService.name)
@@ -527,6 +532,24 @@ export class CouriersService {
     try {
       const w = await this.prisma.withdrawal.findUnique({ where: { id: String(ref) } })
       if (w && (w.status === 'PENDING' || w.status === 'PROCESSING')) {
+        const t = body?.transfer ?? {}
+        // Valor tem que ser o do saque (o Asaas recomenda conferir valor e destino).
+        if (t.value != null && Math.abs(Number(t.value) - Number(w.amount)) > 0.009) {
+          this.logger.warn(`Asaas authorize: valor ${t.value} ≠ saque ${w.amount} (ref ${ref}) — REFUSED`)
+          return { status: 'REFUSED', refuseReason: 'Valor diferente do saque solicitado.' }
+        }
+        // BaaS: o saque da loja só vai para conta do PRÓPRIO lojista (CNPJ da loja ou
+        // CPF do dono). O Asaas resolve a chave PIX e manda o documento do destino.
+        if (w.ownerType === 'STORE' && w.ownerId) {
+          const destino = soDigitos(t.bankAccount?.cpfCnpj)
+          if (destino) {
+            const permitidos = await this.documentosDaLoja(w.ownerId)
+            if (permitidos.length && !permitidos.includes(destino)) {
+              this.logger.warn(`Asaas authorize: destino não é do lojista (saque ${ref}) — REFUSED`)
+              return { status: 'REFUSED', refuseReason: 'A chave PIX não é do titular da loja.' }
+            }
+          }
+        }
         return { status: 'APPROVED' }
       }
     } catch (err) {
@@ -534,6 +557,15 @@ export class CouriersService {
     }
     this.logger.warn(`Asaas authorize: sem saque casado p/ ref ${ref} — REFUSED`)
     return { status: 'REFUSED', refuseReason: 'Operação não reconhecida.' }
+  }
+
+  /** CNPJ/CPF da loja + CPF do dono, só dígitos — os titulares aceitos no saque da loja. */
+  private async documentosDaLoja(storeId: string): Promise<string[]> {
+    const store = await this.prisma.store.findUnique({
+      where: { id: storeId },
+      select: { cnpj: true, user: { select: { cpf: true } } },
+    })
+    return [soDigitos(store?.cnpj), soDigitos(store?.user?.cpf)].filter((d): d is string => !!d)
   }
 
   /**

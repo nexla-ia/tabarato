@@ -193,6 +193,21 @@ describe('CouriersService.authorizeAsaasTransfer', () => {
     prisma.withdrawal.findUnique.mockResolvedValue({ id: 'w1', status: 'PROCESSING' })
     expect(await svc.authorizeAsaasTransfer({ transfer: { externalReference: 'w1' } })).toEqual({ status: 'APPROVED' })
   })
+  it('valor diferente do saque → REFUSED', async () => {
+    const { svc, prisma } = makeService()
+    prisma.withdrawal.findUnique.mockResolvedValue({ id: 'w1', status: 'PROCESSING', amount: 50 })
+    expect(await svc.authorizeAsaasTransfer({ transfer: { externalReference: 'w1', value: 500 } }))
+      .toEqual(expect.objectContaining({ status: 'REFUSED' }))
+  })
+  it('saque da loja p/ CPF/CNPJ de terceiro → REFUSED; p/ o do lojista → APPROVED', async () => {
+    const store = { findUnique: jest.fn().mockResolvedValue({ cnpj: '12.345.678/0001-90', user: { cpf: '111.222.333-44' } }) }
+    const { svc, prisma } = makeService({ prisma: { store } })
+    prisma.withdrawal.findUnique.mockResolvedValue({ id: 'w1', status: 'PROCESSING', amount: 50, ownerType: 'STORE', ownerId: 's1' })
+    const com = (cpfCnpj: string) => ({ transfer: { externalReference: 'w1', value: 50, bankAccount: { cpfCnpj } } })
+    expect(await svc.authorizeAsaasTransfer(com('99988877766'))).toEqual(expect.objectContaining({ status: 'REFUSED' }))
+    expect(await svc.authorizeAsaasTransfer(com('12345678000190'))).toEqual({ status: 'APPROVED' })
+    expect(await svc.authorizeAsaasTransfer(com('11122233344'))).toEqual({ status: 'APPROVED' })
+  })
   it('saque já DONE → REFUSED (não reaprova operação antiga)', async () => {
     const { svc, prisma } = makeService()
     prisma.withdrawal.findUnique.mockResolvedValue({ id: 'w1', status: 'DONE' })

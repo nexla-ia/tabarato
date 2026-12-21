@@ -30,7 +30,9 @@ export function TermsGate({
   const { toast } = useDialogs()
   const [saving, setSaving] = useState(false)
 
-  const pendente = !termsAcceptedAt || termsVersion !== TERMOS_LOJISTA_VERSAO
+  // `<` (as versões são datas AAAA-MM-DD): aceite de versão MAIS NOVA, feito por outro
+  // canal, não volta a pedir aceite aqui.
+  const pendente = !termsAcceptedAt || !termsVersion || termsVersion < TERMOS_LOJISTA_VERSAO
   if (!pendente) return null
 
   const primeiroAceite = !termsAcceptedAt

@@ -11,6 +11,7 @@ import { useToast } from '../../src/components/Toast'
 import { Relevo } from '../../src/components/Relevo'
 import { relevo, LABIO_NEUTRO } from '../../src/theme/relevo'
 import { MarcaT } from '../../src/components/MarcaT'
+import { AvisoAsaas } from '../../src/components/SeloAsaas'
 
 const PRIMARY = '#FF5500'
 const PRIMARY_LIGHT = '#FFF3EB'
@@ -336,6 +337,10 @@ export default function CourierWalletScreen() {
               ))}
             </View>
           )}
+
+          <View style={{ marginTop: 16 }}>
+            <AvisoAsaas texto="Os saques por PIX são processados pelo Asaas, instituição de pagamento autorizada pelo Banco Central." suporte />
+          </View>
         </ScrollView>
       )}
     </View>

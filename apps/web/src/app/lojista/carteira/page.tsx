@@ -5,6 +5,7 @@ import { Wallet as WalletIcon, Receipt, X, Loader2, Check } from 'lucide-react'
 import { api } from '@/lib/api'
 import { Wallet, Transaction, PixKeyType, money, timeAgo } from '@/lib/types'
 import { Spinner } from '@/components/Spinner'
+import { AvisoAsaas } from '@/components/SeloAsaas'
 import styles from './page.module.css'
 
 // O Asaas não infere chave aleatória (EVP): o tipo é obrigatório, senão o saque falha.
@@ -69,7 +70,7 @@ export default function CarteiraPage() {
         <div className={styles.balanceValue}>{money(wallet?.balance ?? 0)}</div>
       </div>
       <p className={styles.hint} style={{ marginTop: 10 }}>
-        O valor das suas vendas é creditado aqui quando o pedido é entregue. Cadastre sua chave PIX e solicite o saque quando quiser.
+        Sua parte de cada venda cai na conta de pagamento da loja no Asaas e aparece aqui. Cadastre sua chave PIX e solicite o saque quando quiser.
       </p>
 
       {/* Chave PIX + Saque */}
@@ -119,8 +120,13 @@ export default function CarteiraPage() {
             style={{ padding: '10px 16px', borderRadius: 10, border: '1.5px solid var(--primary, #FF6600)', background: 'transparent', color: 'var(--primary, #FF6600)', fontWeight: 700, cursor: 'pointer' }}
           >{withdraw.isPending ? 'Solicitando…' : 'Solicitar saque'}</button>
         </div>
-        <p className={styles.hint} style={{ marginTop: 8 }}>Saque disponível: {money(wallet?.balance ?? 0)}. Cadastre a chave PIX antes de sacar.</p>
+        <p className={styles.hint} style={{ marginTop: 8 }}>
+          Saque disponível: {money(wallet?.balance ?? 0)}. A chave PIX precisa estar no CNPJ da loja ou no seu CPF — saque para conta de terceiro é recusado.
+        </p>
         {msg && <p style={{ fontSize: 13, marginTop: 6, color: msg.includes('solicitado') ? '#16A34A' : '#DC2626' }}>{msg}</p>}
+        <div style={{ marginTop: 16 }}>
+          <AvisoAsaas texto="Saldo, conta de pagamento e saques são serviços do Asaas, instituição de pagamento autorizada pelo Banco Central." suporte />
+        </div>
       </div>
 
       <div className={styles.card}>

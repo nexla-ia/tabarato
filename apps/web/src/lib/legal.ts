@@ -12,12 +12,11 @@ import { BASE } from './api'
  *
  * PENDENTE DE ADVOGADO, hoje sem resposta no texto:
  *   1. Chargeback e retenção de saldo (Callout marcado em /termos/lojista).
- *   2. NATUREZA DA OPERAÇÃO FINANCEIRA. A cliente enviou cláusula dizendo que a
- *      plataforma "não retém valores" e que o repasse segue "regras de split".
- *      Isso descreve o modelo que foi RECUSADO. O sistema recebe tudo numa conta
- *      só e retém até a loja sacar — ver [[project_store_payment_model]]. Reter
- *      dinheiro de terceiro é atividade regulada pelo Bacen; o advogado precisa
- *      analisar sabendo que o modelo é centralizado, não split.
+ *   2. NATUREZA DA OPERAÇÃO FINANCEIRA. Desde 16/09/2026 o modelo é SPLIT por
+ *      subconta Asaas (a parte da loja não passa pela conta da plataforma), e em
+ *      12/2026 entrou o BaaS do Asaas: a cláusula de serviços financeiros e o
+ *      mandato eletrônico (Termos do Lojista, seção 6) seguem o modelo do Playbook
+ *      de BaaS do Asaas — o texto da cláusula é deles, não alterar.
  *
  * A operadora será PESSOA JURÍDICA — confirmado pela cliente em 06/10/2026, os
  * dados do CNPJ virão dela. Por isso o texto em cima de "razão social / CNPJ"
@@ -45,7 +44,7 @@ export const EMPRESA = {
 } as const
 
 /** Bump ao alterar o texto — é o que o aceite do usuário referencia. */
-export const TERMOS_VERSAO = '2026-10-16'
+export const TERMOS_VERSAO = '2026-12-21'
 export const PRIVACIDADE_VERSAO = '2026-11-26'
 
 /**
@@ -53,7 +52,7 @@ export const PRIVACIDADE_VERSAO = '2026-11-26'
  * e o painel do lojista compara com ela pra saber se precisa pedir o aceite de
  * novo. Bump SÓ quando o texto mudar de verdade.
  */
-export const TERMOS_LOJISTA_VERSAO = '2026-11-09'
+export const TERMOS_LOJISTA_VERSAO = '2026-12-21'
 
 /**
  * Vigência por extenso, derivada da própria versão do documento.

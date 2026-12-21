@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { LegalPage, Callout, LegalTable } from '@/components/LegalPage'
 import { EMPRESA, REGRAS, TERMOS_VERSAO, brl, buscarPrecos, pendente } from '@/lib/legal'
+import { ASAAS_SUPORTE, SeloAsaas } from '@/components/SeloAsaas'
 
 export const metadata: Metadata = {
   title: 'Termos de Uso — Tá Barato',
@@ -51,14 +52,15 @@ export default async function TermosPage() {
       </ul>
       <p>
         Quem vende o produto é a loja — ela define o que anuncia, a descrição, o preço e o estoque.
-        O Tá Barato oferece a vitrine, processa o pagamento e organiza a entrega. Nós não
+        O Tá Barato oferece a vitrine, organiza a entrega e integra ao app os serviços de pagamento
+        prestados pelo Asaas (seção 4). Nós não
         fabricamos, não estocamos e não inspecionamos previamente os produtos anunciados.
       </p>
       <Callout>
         <p>
           Isso não afasta os seus direitos como consumidor. O Código de Defesa do Consumidor
           continua valendo integralmente para a sua compra, e nós participamos da relação como
-          intermediários do pagamento e da entrega.
+          intermediários da venda e da entrega.
         </p>
       </Callout>
 
@@ -149,15 +151,39 @@ export default async function TermosPage() {
         A taxa de entrega e a remuneração do entregador são calculadas separadamente — elas não são
         necessariamente iguais, e a diferença fica com a plataforma para custear o serviço.
       </p>
+      <h3>Serviços financeiros (Asaas)</h3>
+      <div style={{ margin: '4px 0 12px' }}>
+        <SeloAsaas largura={150} />
+      </div>
       <p>
-        Aceitamos <strong>PIX e cartão</strong>, processados por operadora de pagamento contratada.
-        Os dados do seu cartão são tratados diretamente por ela — não guardamos número de cartão nos
-        nossos servidores.
+        Os serviços financeiros e de pagamentos disponibilizados por meio da presente plataforma,
+        incluindo abertura e manutenção de conta de pagamento, processamento de transações, emissão
+        de boletos, transferências, pagamentos e demais movimentações de valores, são prestados pelo{' '}
+        <strong>ASAAS GESTÃO FINANCEIRA INSTITUIÇÃO DE PAGAMENTOS S.A.</strong>, instituição de
+        pagamento autorizada a funcionar pelo Banco Central do Brasil.
       </p>
       <p>
-        O pagamento é recebido pela plataforma, que repassa a loja e o entregador depois que o
-        pedido é concluído — não no momento do pagamento. O caminho do dinheiro da loja está
-        detalhado nos <Link href="/termos/lojista">Termos do Lojista</Link>.
+        A {razao} atua exclusivamente como integradora tecnológica e distribuidora da experiência do
+        produto, não sendo instituição financeira ou de pagamento, nem realizando intermediação
+        financeira em nome próprio.
+      </p>
+      <p>
+        O usuário declara ciência de que o relacionamento financeiro/de pagamentos e a
+        responsabilidade regulatória pelos serviços acima descritos são do ASAAS GESTÃO FINANCEIRA
+        S.A., nos termos da regulamentação vigente.
+      </p>
+      <p>
+        Aceitamos <strong>PIX e cartão</strong>. Os dados do seu cartão são digitados na página do
+        Asaas e tratados diretamente por ele — não guardamos número de cartão nos nossos servidores.
+        No pagamento, o valor é dividido automaticamente: a parte da loja vai para a conta de
+        pagamento dela no Asaas, e a taxa de entrega e a comissão ficam com a plataforma. O caminho
+        do dinheiro da loja está detalhado nos <Link href="/termos/lojista">Termos do Lojista</Link>.
+      </p>
+      <p>
+        Dúvidas sobre a cobrança, o PIX ou o cartão também podem ser tratadas com o Asaas:{' '}
+        {ASAAS_SUPORTE.telefone} (mensagens) ou{' '}
+        <a href={`mailto:${ASAAS_SUPORTE.email}`}>{ASAAS_SUPORTE.email}</a>. Sobre o pedido, fale com a
+        gente pelo {email}.
       </p>
       {!aoVivo && (
         <Callout>
@@ -275,8 +301,8 @@ export default async function TermosPage() {
         </li>
         <li>
           <strong>A loja é a fornecedora perante o consumidor</strong>: garantia, vício do produto e
-          informação correta são responsabilidade dela. A plataforma intermedeia pagamento e
-          entrega.
+          informação correta são responsabilidade dela. A plataforma organiza a venda e a entrega;
+          o pagamento é processado pelo Asaas.
         </li>
         <li>
           O anúncio deve descrever o produto com precisão, e é proibido anunciar produto ilícito,
@@ -288,7 +314,8 @@ export default async function TermosPage() {
         </li>
         <li>
           A loja recebe o valor dos produtos menos a comissão de{' '}
-          {precos.platformCommissionPct}%, creditado quando o pedido é concluído e sacável por PIX.
+          {precos.platformCommissionPct}% e a taxa do Asaas, direto na conta de pagamento dela no
+          Asaas, e saca por PIX para conta própria.
         </li>
       </ul>
 

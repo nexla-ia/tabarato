@@ -11,6 +11,7 @@ import { useToast } from '../../src/components/Toast'
 import { Relevo } from '../../src/components/Relevo'
 import { relevo, LABIO_NEUTRO } from '../../src/theme/relevo'
 import { MarcaT } from '../../src/components/MarcaT'
+import { AvisoAsaas } from '../../src/components/SeloAsaas'
 
 const PRIMARY = '#FF5500'
 const TEXT = '#1A0A00'
@@ -277,7 +278,7 @@ export default function StoreWalletScreen() {
                 <Text style={styles.pixSetText}>Cadastrar chave PIX</Text>
               </Relevo>
             )}
-            <Text style={styles.pixNote}>É para esta chave que enviamos seus saques. Não é a chave que o cliente usa pra pagar.</Text>
+            <Text style={styles.pixNote}>É para esta chave que enviamos seus saques. Ela precisa estar no CNPJ da loja ou no seu CPF — saque para conta de terceiro é recusado.</Text>
           </View>
 
           {/* Info box */}
@@ -288,13 +289,13 @@ export default function StoreWalletScreen() {
                 Como funciona o repasse
               </Text>
               <Text style={styles.infoText}>
-                • Pedido entregue: <Text style={{ fontWeight: '700', color: GREEN }}>90% do subtotal</Text> creditado aqui
+                • Sua parte de cada venda cai <Text style={{ fontWeight: '700', color: GREEN }}>direto na conta de pagamento da loja no Asaas</Text>
               </Text>
               <Text style={styles.infoText}>
-                • Saques processados em <Text style={{ fontWeight: '700' }}>até 24h</Text> via PIX para a chave cadastrada
+                • O saque vai por PIX para a chave cadastrada, normalmente em instantes
               </Text>
               <Text style={styles.infoText}>
-                • A taxa de 10% é da plataforma Tá Barato
+                • O Tá Barato fica só com a comissão; a taxa do cartão/PIX é do Asaas
               </Text>
             </View>
           </View>
@@ -325,10 +326,14 @@ export default function StoreWalletScreen() {
                 }
               </Relevo>
               <Text style={styles.withdrawNote}>
-                O valor será enviado para a chave PIX cadastrada na sua loja em até 24h.
+                O valor será enviado para a chave PIX cadastrada na sua loja.
               </Text>
             </View>
           )}
+
+          <View style={{ marginBottom: 14 }}>
+            <AvisoAsaas texto="Saldo, conta de pagamento e saques são serviços do Asaas, instituição de pagamento autorizada pelo Banco Central." suporte />
+          </View>
 
           {/* Export */}
           <Relevo

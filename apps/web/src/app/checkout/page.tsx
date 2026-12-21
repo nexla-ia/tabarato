@@ -13,6 +13,7 @@ import Image from 'next/image'
 import Script from 'next/script'
 import styles from './page.module.css'
 import { CardTerms, DEFAULT_CARD_TERMS, installmentPlan, maxInstallmentsFor } from '@/lib/parcelas'
+import { AvisoAsaas } from '@/components/SeloAsaas'
 
 declare global {
   interface Window { MP_DEVICE_SESSION_ID?: string }
@@ -678,6 +679,12 @@ export default function CheckoutPage() {
                   <div className={styles.installRule}>Na página do Asaas, escolha {instCount}x.</div>
                 )}
               </div>
+            </div>
+          )}
+
+          {(asaasPix || cardCheckout) && (
+            <div style={{ marginTop: 14 }}>
+              <AvisoAsaas texto="Pagamento processado pelo Asaas, instituição de pagamento autorizada pelo Banco Central." suporte />
             </div>
           )}
         </section>

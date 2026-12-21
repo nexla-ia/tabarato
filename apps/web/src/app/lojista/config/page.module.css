@@ -112,6 +112,9 @@
 }
 .asaasChip:hover { border-color: var(--orange); }
 .asaasChipActive { border-color: var(--orange); background: #FFF0EB; color: var(--orange-dark); }
+.mandato { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0 4px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-warm); font-size: 13px; line-height: 1.5; color: var(--text); cursor: pointer; }
+.mandato input { margin-top: 3px; width: 17px; height: 17px; accent-color: var(--orange); flex-shrink: 0; cursor: pointer; }
+.mandato a { color: var(--orange-dark); font-weight: 700; text-decoration: underline; }
 
 /* Foto da loja */
 .logoRow { display: flex; align-items: center; gap: 16px; }

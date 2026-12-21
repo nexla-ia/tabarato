@@ -10,6 +10,8 @@ import styles from './page.module.css'
 import { useDialogs } from '@/components/Dialogs'
 import { PaymentOptionsCard } from './PaymentOptionsCard'
 import { AsaasVerification } from './AsaasVerification'
+import { AvisoAsaas } from '@/components/SeloAsaas'
+import { TERMOS_LOJISTA_VERSAO } from '@/lib/legal'
 
 interface MpStatus { enabled: boolean; connected: boolean; mpUserId: string | null }
 interface AsaasStatus { required: boolean; onboarded: boolean; approved?: boolean }
@@ -66,6 +68,8 @@ export default function ConfigPage() {
   const [asaasForm, setAsaasForm] = useState({ postalCode: '', addressNumber: '', province: '', incomeValue: '', companyType: 'MEI', address: '' })
   const [cepLoading, setCepLoading] = useState(false)
   const [asaasMsg, setAsaasMsg] = useState<'ok' | 'erro' | null>(null)
+  // Mandato eletrônico do BaaS (Termos do Lojista, seção 6) — aceite expresso antes de abrir a conta.
+  const [mandato, setMandato] = useState(false)
 
   const [tab, setTab] = useState<Tab>('loja')
 
@@ -135,9 +139,11 @@ export default function ConfigPage() {
         incomeValue: income,
         companyType: asaasForm.companyType,
         address: asaasForm.address || undefined,
+        mandateAccepted: mandato,
+        termsVersion: TERMOS_LOJISTA_VERSAO,
       })).data
     },
-    onSuccess: () => { setAsaasMsg('ok'); qc.invalidateQueries({ queryKey: ['asaas-status'] }) },
+    onSuccess: () => { setAsaasMsg('ok'); qc.invalidateQueries({ queryKey: ['asaas-status'] }); qc.invalidateQueries({ queryKey: ['store-my'] }) },
     onError: () => setAsaasMsg('erro'),
   })
 
@@ -483,7 +489,7 @@ export default function ConfigPage() {
             <span className={styles.mpIcon}><CreditCard size={20} /></span>
             <div>
               <div className={styles.mpTitle}>Recebimentos (PIX + cartão)</div>
-              <div className={styles.mpSub}>Configure para receber sua parte de cada venda direto na sua conta, automático. Depois cadastre sua chave PIX de saque na Carteira.</div>
+              <div className={styles.mpSub}>Abra a conta de pagamento da sua loja no Asaas e receba sua parte de cada venda direto nela, automático. Depois cadastre sua chave PIX de saque na Carteira.</div>
             </div>
           </div>
 
@@ -532,6 +538,16 @@ export default function ConfigPage() {
                 ))}
               </div>
 
+              <label className={styles.mandato}>
+                <input type="checkbox" id="asaas-mandato" checked={mandato} onChange={(e) => setMandato(e.target.checked)} />
+                <span>
+                  Autorizo o Tá Barato, como mandatário, a abrir e operar a conta de pagamento da minha loja no
+                  Asaas via API — consultar saldo e situação, receber minha parte das vendas por split e enviar
+                  meus saques só para conta em nome da loja —, conforme a seção 6 dos{' '}
+                  <a href="/termos/lojista" target="_blank" rel="noopener">Termos do Lojista</a>, que li e aceito.
+                </span>
+              </label>
+
               <button
                 className={styles.saveBtn}
                 onClick={() => {
@@ -541,12 +557,18 @@ export default function ConfigPage() {
                   }
                   setAsaasMsg(null); onboardAsaas.mutate()
                 }}
-                disabled={onboardAsaas.isPending}
+                disabled={onboardAsaas.isPending || !mandato}
               >
-                {onboardAsaas.isPending ? <><Loader2 size={17} className={styles.spin} /> Salvando…</> : <><Check size={17} /> Salvar recebimentos</>}
+                {onboardAsaas.isPending ? <><Loader2 size={17} className={styles.spin} /> Abrindo a conta…</> : <><Check size={17} /> Abrir conta de pagamento</>}
               </button>
             </>
           )}
+          <div style={{ marginTop: 14 }}>
+            <AvisoAsaas
+              texto="A conta de pagamento da loja, o recebimento das vendas e os saques são serviços do Asaas, instituição de pagamento autorizada pelo Banco Central."
+              suporte
+            />
+          </div>
         </div>
       )}
 

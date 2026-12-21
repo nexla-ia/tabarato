@@ -143,13 +143,14 @@ export function PaymentOptionsCard({ store }: { store?: Store }) {
           <div key={l.key} className={styles.paySimLine}>
             <span>
               <span className={styles.paySimTitle}>{l.titulo}</span>
-              <span className={styles.paySimFee}>Taxa {l.taxa}{l.r.fee > 0 ? ` = ${brl(l.r.fee)}` : ''}</span>
+              <span className={styles.paySimFee}>Taxa do Asaas {l.taxa}{l.r.fee > 0 ? ` = ${brl(l.r.fee)}` : ''}</span>
             </span>
             <span className={styles.paySimValue}>{brl(l.r.receives)}</span>
           </div>
         ))}
         <p className={styles.paySimFoot}>
-          Valores sobre o preço dos produtos, sem frete nem cupom. O valor exato de cada pedido aparece na sua Carteira.
+          Valores sobre o preço dos produtos, sem frete nem cupom. A taxa do pagamento é do Asaas, que
+          processa a venda; o Tá Barato fica só com a comissão. O valor exato de cada pedido aparece na sua Carteira.
         </p>
       </div>
 

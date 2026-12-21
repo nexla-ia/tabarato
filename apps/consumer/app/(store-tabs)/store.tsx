@@ -17,6 +17,8 @@ import { useToast } from '../../src/components/Toast'
 import { MarcaT } from '../../src/components/MarcaT'
 import { PaymentOptions } from '../../src/components/PaymentOptions'
 import { AsaasVerification } from '../../src/components/AsaasVerification'
+import { AvisoAsaas } from '../../src/components/SeloAsaas'
+import { STORE_TERMS_URL, STORE_TERMS_VERSION } from '../../src/links'
 
 type IoniconName = React.ComponentProps<typeof Ionicons>['name']
 
@@ -149,6 +151,8 @@ export default function StoreSettingsScreen() {
   const [asaas, setAsaas] = useState<{ required: boolean; onboarded: boolean }>({ required: false, onboarded: false })
   const [asaasFormOpen, setAsaasFormOpen] = useState(false)
   const [asaasSubmitting, setAsaasSubmitting] = useState(false)
+  // Mandato eletrônico do BaaS (Termos do Lojista, seção 6): aceite expresso antes de abrir a conta.
+  const [mandato, setMandato] = useState(false)
   const [asaasForm, setAsaasForm] = useState({ postalCode: '', addressNumber: '', province: '', incomeValue: '', companyType: 'MEI', address: '' })
   const [cepLoading, setCepLoading] = useState(false)
 
@@ -182,6 +186,7 @@ export default function StoreSettingsScreen() {
     if (!asaasForm.postalCode || !asaasForm.addressNumber || !asaasForm.province || !income) {
       toast('Preencha CEP, número, bairro e faturamento estimado.', 'error'); return
     }
+    if (!mandato) { toast('Marque a autorização para abrir a conta de pagamento.', 'error'); return }
     setAsaasSubmitting(true)
     try {
       await api.post('/stores/my/asaas/onboard', {
@@ -191,8 +196,10 @@ export default function StoreSettingsScreen() {
         incomeValue: income,
         companyType: asaasForm.companyType,
         address: asaasForm.address || undefined,
+        mandateAccepted: true,
+        termsVersion: STORE_TERMS_VERSION,
       })
-      toast('Recebimentos configurados! Sua parte cai direto na sua conta.', 'success')
+      toast('Conta de pagamento aberta! Agora envie os documentos que o Asaas pedir.', 'success')
       setAsaasFormOpen(false)
       fetchAsaasStatus()
     } catch (e: any) {
@@ -679,7 +686,7 @@ export default function StoreSettingsScreen() {
             <AsaasVerification />
           ) : !asaasFormOpen ? (
             <>
-              <Text style={styles.mpDesc}>Configure para receber sua parte de cada venda direto na sua conta, automático. Depois, cadastre sua chave PIX de saque na Carteira.</Text>
+              <Text style={styles.mpDesc}>Abra a conta de pagamento da sua loja no Asaas e receba sua parte de cada venda direto nela, automático. Depois, cadastre sua chave PIX de saque na Carteira.</Text>
               <View style={styles.mpWarnBox}>
                 <Ionicons name="alert-circle-outline" size={15} color="#B45309" />
                 <Text style={styles.mpWarnText}>Sua loja só recebe pedidos depois de configurar os recebimentos e o Asaas aprovar seus documentos.</Text>
@@ -702,14 +709,27 @@ export default function StoreSettingsScreen() {
                   </TouchableOpacity>
                 ))}
               </View>
-              <Relevo style={styles.mpBtn} onPress={submitAsaasOnboard} disabled={asaasSubmitting}>
-                {asaasSubmitting ? <ActivityIndicator color="#fff" /> : <><Ionicons name="checkmark" size={18} color="#fff" /><Text style={styles.mpBtnText}>Salvar recebimentos</Text></>}
+              <TouchableOpacity style={styles.mandato} onPress={() => setMandato(v => !v)} activeOpacity={0.8} accessibilityRole="checkbox" accessibilityState={{ checked: mandato }}>
+                <Ionicons name={mandato ? 'checkbox' : 'square-outline'} size={21} color={mandato ? colors.primary : '#B8A99E'} />
+                <Text style={styles.mandatoText}>
+                  Autorizo o Tá Barato, como mandatário, a abrir e operar a conta de pagamento da minha loja no Asaas — consultar saldo e situação, receber minha parte das vendas por split e enviar meus saques só para conta em nome da loja —, conforme a seção 6 dos{' '}
+                  <Text style={styles.mandatoLink} onPress={() => Linking.openURL(STORE_TERMS_URL)}>Termos do Lojista</Text>, que li e aceito.
+                </Text>
+              </TouchableOpacity>
+              <Relevo style={[styles.mpBtn, !mandato && { opacity: 0.55 }]} onPress={submitAsaasOnboard} disabled={asaasSubmitting}>
+                {asaasSubmitting ? <ActivityIndicator color="#fff" /> : <><Ionicons name="checkmark" size={18} color="#fff" /><Text style={styles.mpBtnText}>Abrir conta de pagamento</Text></>}
               </Relevo>
               <TouchableOpacity onPress={() => setAsaasFormOpen(false)} style={styles.mpRefresh}>
                 <Text style={styles.mpRefreshText}>Cancelar</Text>
               </TouchableOpacity>
             </>
           )}
+          <View style={{ marginTop: 14 }}>
+            <AvisoAsaas
+              texto="A conta de pagamento da loja, o recebimento das vendas e os saques são serviços do Asaas, instituição de pagamento autorizada pelo Banco Central."
+              suporte
+            />
+          </View>
         </View>
       )}
 
@@ -1067,6 +1087,9 @@ const styles = StyleSheet.create({
   infoText: { flex: 1, fontSize: 12, color: '#2563EB', lineHeight: 17 },
 
   mpDesc: { fontSize: 12.5, color: '#7A5C4A', lineHeight: 18, marginTop: -4, marginBottom: 12 },
+  mandato: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', marginTop: 10, marginBottom: 4, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: '#FFF4EC' },
+  mandatoText: { flex: 1, fontSize: 12.5, lineHeight: 18, color: colors.text },
+  mandatoLink: { color: colors.primaryDark, fontWeight: '700', textDecorationLine: 'underline' },
   mpWarnBox: {
     flexDirection: 'row', gap: 7, alignItems: 'center',
     backgroundColor: '#FFFBEB', borderWidth: 1, borderColor: '#FDE68A',
